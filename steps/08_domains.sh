@@ -16,12 +16,13 @@
 
 DOMAIN_SHEETS="$OUTDIR/SampleFiles/DomainCalling"
 DOMAIN_OUT="$OUTDIR/DomainCalls"
+declare -A DOMAIN_MEMBERS=()   # here, not with declare -gA in the function: bash 4.2 keeps that one local
 
 # Fills DOMAIN_GROUPS (sheet order) and DOMAIN_MEMBERS[group] = sample indices.
 load_domain_groups() {
     local i a g r
     local -A seen=()
-    DOMAIN_GROUPS=(); declare -gA DOMAIN_MEMBERS=()
+    DOMAIN_GROUPS=(); DOMAIN_MEMBERS=()
     for a in $DOMAIN_ANTIBODIES; do
         [[ " ${ANTIBODIES[*]:-} " == *" $a "* ]] || die "DOMAIN_ANTIBODIES: no ChIP with antibody '$a' in the sample sheet (antibodies: ${ANTIBODIES[*]:-none})"
     done

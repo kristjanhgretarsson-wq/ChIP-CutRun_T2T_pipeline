@@ -1638,6 +1638,10 @@ group, so the <code>censat</code> units and the “HSat” and “Other
 satellite” groups change slightly. Regions from earlier versions are
 rebuilt automatically; run <code>--from regions</code> to update plots
 and DESeq2.</li>
+<li>Fixed: the <code>domains</code> step stopped with
+<code>DOMAIN_MEMBERS[$g]: unbound variable</code> on bash 4.2 (Amazon
+Linux 2). Copies of v1.2 from before this fix need a
+<code>git pull</code>.</li>
 </ul>
 </div>
 <div id="v1.1" class="section level3">

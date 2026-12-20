@@ -676,6 +676,8 @@ which the pipeline checks at start-up.
   kept at any size (new setting `KEEP_CLASSES`) and belong to the HSat group, so the `censat`
   units and the "HSat" and "Other satellite" groups change slightly. Regions from earlier
   versions are rebuilt automatically; run `--from regions` to update plots and DESeq2.
+- Fixed: the `domains` step stopped with `DOMAIN_MEMBERS[$g]: unbound variable` on bash 4.2
+  (Amazon Linux 2). Copies of v1.2 from before this fix need a `git pull`.
 
 ### v1.1
 
