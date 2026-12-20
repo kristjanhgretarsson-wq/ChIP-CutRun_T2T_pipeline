@@ -1,0 +1,129 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 1090" width="900" height="1090" font-family="Helvetica, Arial, sans-serif">
+  <defs>
+    <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#444"/>
+    </marker>
+    <style>
+      .t  { font-size: 15px; font-weight: 700; fill: #1a1a1a; }
+      .s  { font-size: 12px; fill: #333; }
+      .m  { font-size: 11px; fill: #555; font-family: Consolas, Menlo, monospace; }
+      .h  { font-size: 20px; font-weight: 700; fill: #1a1a1a; }
+      .k  { font-size: 11px; font-weight: 700; fill: #777; letter-spacing: 0.5px; }
+      .l  { stroke: #444; stroke-width: 1.6; fill: none; marker-end: url(#arr); }
+      .ld { stroke: #999; stroke-width: 1.2; fill: none; stroke-dasharray: 4 4; marker-end: url(#arr); }
+      .out { fill: #ffffff; stroke: #bbb; stroke-width: 1; }
+    </style>
+  </defs>
+  <rect width="900" height="1090" fill="#ffffff"/>
+  <text class="h" x="30" y="36">run_pipeline.sh: K562 ChIP-seq → T2T-CHM13v2.0, centromere-aware</text>
+  <text class="k" x="40" y="62">STEP (--steps / --from)</text>
+  <text class="k" x="500" y="62">MAIN OUTPUTS (in OUTDIR)</text>
+
+  <!-- inputs -->
+  <rect x="40" y="70" width="430" height="80" rx="8" fill="#FAFAFA" stroke="#444" stroke-width="1.5"/>
+  <text class="t" x="56" y="94">Inputs: config.sh + samples.tsv  [--test: 100k pairs]</text>
+  <text class="m" x="56" y="114">name fastq_1 fastq_2 antibody condition replicate</text>
+  <text class="s" x="56" y="132">antibody = input | target · condition = control, T1, T2 …</text>
+  <text class="s" x="56" y="146">each ChIP ↔ input of same condition + replicate (--dry-run shows it)</text>
+
+  <!-- reference -->
+  <rect x="40" y="180" width="430" height="80" rx="8" fill="#F2F2F2" stroke="#777" stroke-width="1.5"/>
+  <text class="t" x="56" y="204">reference (premade indexes)</text>
+  <text class="s" x="56" y="223">HS_INDEX chm13v2.0 · DM_INDEX BDGP6 (--spikeIN s2)</text>
+  <text class="s" x="56" y="240">contigs (chrY dropped) · BEDs checked · CHM13: k-mer DB</text>
+  <rect class="out" x="500" y="180" width="370" height="80" rx="6"/>
+  <text class="m" x="514" y="212">reference/hs_contigs.txt</text>
+  <text class="s" x="514" y="234">indexes are only read, never rebuilt</text>
+
+  <!-- preprocess -->
+  <rect x="40" y="290" width="430" height="95" rx="8" fill="#EEE9F7" stroke="#6A4FA3" stroke-width="1.5"/>
+  <text class="t" x="56" y="314">preprocess (per sample)</text>
+  <text class="s" x="56" y="333">[seqtk] → cutadapt → bowtie2 human → fixmate/sort/markdup -r</text>
+  <text class="s" x="56" y="350">--spikeIN s2: non-human pairs → bowtie2 BDGP6 → markdup</text>
+  <text class="s" x="56" y="367">analysis BAM: proper pairs, all MAPQ (multimappers random)</text>
+  <text class="s" x="56" y="380" fill="#6A4FA3">--CHM13 1: kmer.bam = pairs with a single-copy 51-mer</text>
+  <rect class="out" x="500" y="290" width="370" height="95" rx="6"/>
+  <text class="m" x="514" y="318">bam/&lt;name&gt;.{all,spikein,kmer}.bam (+dedup)</text>
+  <text class="m" x="514" y="338">qc/&lt;name&gt;.{cutadapt,bowtie2,markdup}.txt</text>
+  <text class="m" x="514" y="358">qc/&lt;name&gt;.spikein.txt</text>
+
+  <!-- qc -->
+  <rect x="40" y="415" width="430" height="95" rx="8" fill="#E6F0FA" stroke="#3B6EA8" stroke-width="1.5"/>
+  <text class="t" x="56" y="439">qc: one table + scale factors</text>
+  <text class="s" x="56" y="458">% kept · % aligned · % duplicate · fragments · % unique · % spike-in</text>
+  <text class="s" x="56" y="475">cpm_factor = 1e6 / human fragments</text>
+  <text class="s" x="56" y="492">spike_factor ∝ 1/ChIP_dm × r_input/median(r), geomean 1 over ChIPs</text>
+  <text class="s" x="56" y="506" fill="#3B6EA8">computed once: used by bigWigs, log2 tracks and DESeq2</text>
+  <rect class="out" x="500" y="415" width="370" height="95" rx="6"/>
+  <text class="m" x="514" y="443">qc/qc_summary.tsv</text>
+  <text class="m" x="514" y="463">qc/scale_factors.tsv · qc/sample_meta.tsv</text>
+  <text class="m" x="514" y="483">qc/qc_overview.{pdf,png}</text>
+
+  <!-- bigwig -->
+  <rect x="40" y="540" width="430" height="95" rx="8" fill="#E6F4EA" stroke="#2F855A" stroke-width="1.5"/>
+  <text class="t" x="56" y="564">bigwig (per read set)</text>
+  <text class="s" x="56" y="583">all samples: CPM · ChIPs: log2(ChIP/input) readCount</text>
+  <text class="s" x="56" y="600">centered = readCount − median of lowest-CPM bins (0 = bkgd)</text>
+  <text class="s" x="56" y="617">s2: × spike_factor · log2(ChIP × spike_factor / input CPM)</text>
+  <rect class="out" x="500" y="540" width="370" height="95" rx="6"/>
+  <text class="m" x="514" y="568">bigwig/&lt;set&gt;/&lt;name&gt;.CPM.bw · .spikein.bw</text>
+  <text class="m" x="514" y="588">bigwig/&lt;set&gt;/&lt;name&gt;.log2ratio.{readCount,</text>
+  <text class="m" x="514" y="604">                    centered,spikein}.bw</text>
+  <text class="m" x="514" y="624">qc/background_offsets.tsv</text>
+
+  <!-- regions -->
+  <rect x="40" y="665" width="430" height="80" rx="8" fill="#F2F2F2" stroke="#777" stroke-width="1.5"/>
+  <text class="t" x="56" y="689">regions: HOR BED + CenSat (+ CDR if CHM13) → units</text>
+  <text class="s" x="56" y="708">e.g. chr3|active_hor(S01/1C3H1L) · chr9|hsat3</text>
+  <text class="s" x="56" y="725">--CHM13 1: + chr3|CDR(…), counted as its own set</text>
+  <rect class="out" x="500" y="665" width="370" height="80" rx="6"/>
+  <text class="m" x="514" y="693">regions/censat_units.tsv · pieces_&lt;set&gt;.tsv</text>
+  <text class="m" x="514" y="713">regions/heatmap/{[CDR,]Active_HOR,Inactive_HOR,</text>
+  <text class="m" x="514" y="729">                HSat,Other_satellite}.bed</text>
+
+  <!-- plots -->
+  <rect x="40" y="775" width="430" height="105" rx="8" fill="#FFF4E0" stroke="#B7791F" stroke-width="1.5"/>
+  <text class="t" x="56" y="799">plots (per read set)</text>
+  <text class="s" x="56" y="818">plotFingerprint · Spearman correlation + PCA (CPM, CenSat)</text>
+  <text class="s" x="56" y="835">computeMatrix scale-regions → plotHeatmap / plotProfile</text>
+  <text class="s" x="56" y="852">multiBigwigSummary → R boxplots per class × condition</text>
+  <text class="s" x="56" y="869">and active HOR (+ CDR) per chromosome · per read set</text>
+  <rect class="out" x="500" y="775" width="370" height="105" rx="6"/>
+  <text class="m" x="514" y="803">figures/&lt;set&gt;/fingerprint.{png,pdf}</text>
+  <text class="m" x="514" y="823">figures/&lt;set&gt;/correlation_spearman, pca (png+pdf)</text>
+  <text class="m" x="514" y="843">{heatmap,profile}_{log2ratio_centered,coverage_&lt;track&gt;}</text>
+  <text class="m" x="514" y="863">figures/&lt;set&gt;/boxplots/*_by_class, *_hor_cdr_by_chrom</text>
+
+  <!-- diff -->
+  <rect x="40" y="910" width="430" height="95" rx="8" fill="#FDECEC" stroke="#C0392B" stroke-width="1.5"/>
+  <text class="t" x="56" y="934">diff: DESeq2 per CenSat unit</text>
+  <text class="s" x="56" y="953">featureCounts -p --countReadPairs per region set · per antibody</text>
+  <text class="s" x="56" y="970">every condition vs REF_CONDITION · size factor = 1 / spike_factor</text>
+  <text class="s" x="56" y="987">† shared HOR family · ‡ input differs between conditions</text>
+  <rect class="out" x="500" y="910" width="370" height="95" rx="6"/>
+  <text class="m" x="514" y="938">diff/&lt;set&gt;/&lt;norm&gt;/&lt;ab&gt;_&lt;T&gt;_vs_control_</text>
+  <text class="m" x="514" y="956">    {array,class}.tsv, _heatmap, _forest</text>
+  <text class="m" x="514" y="976">diff/&lt;set&gt;/&lt;norm&gt;/summary.tsv</text>
+
+  <!-- arrows -->
+  <path class="l" d="M255,150 V178"/>
+  <path class="l" d="M255,260 V288"/>
+  <path class="l" d="M255,385 V413"/>
+  <path class="l" d="M255,510 V538"/>
+  <path class="l" d="M255,635 V663"/>
+  <path class="l" d="M255,745 V773"/>
+  <path class="l" d="M255,880 V908"/>
+  <path class="ld" d="M470,220 H498"/>
+  <path class="ld" d="M470,337 H498"/>
+  <path class="ld" d="M470,462 H498"/>
+  <path class="ld" d="M470,587 H498"/>
+  <path class="ld" d="M470,705 H498"/>
+  <path class="ld" d="M470,827 H498"/>
+  <path class="ld" d="M470,957 H498"/>
+  <!-- scale factors feed bigwig and diff -->
+  <path class="ld" d="M40,470 H22 V957 H38"/>
+  <text class="s" x="14" y="740" fill="#3B6EA8" transform="rotate(-90 14 740)">scale factors</text>
+
+  <text class="s" x="30" y="1040" fill="#666">Every step skips outputs that exist (--force redoes them). --test writes to test_run/. All analysis uses &lt;name&gt;.all.bam.</text>
+  <text class="s" x="30" y="1060" fill="#666">--spikeIN none (default): depth normalization only (CPM, readCount, library size). --spikeIN s2 adds spike-in scaling.</text>
+</svg>

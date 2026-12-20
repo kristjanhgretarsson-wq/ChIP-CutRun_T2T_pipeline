@@ -1,0 +1,42 @@
+# Sample sheets: kept on this PC only, this repository is public
+/samples*.tsv
+
+# Sequencing data
+*.fastq
+*.fastq.gz
+*.fq
+*.fq.gz
+*.bam
+*.bai
+*.bw
+*.npz
+
+# Pipeline outputs, if it is ever run from this folder
+/FastqFiles/
+/trimmed/
+/bam/
+/bigwig/
+/qc/
+/figures/
+/regions/
+/diff/
+/reference/
+/logs/
+/SampleFiles/
+/DomainCalls/
+/test_run/
+/subsample_*/
+*.log
+
+# Keys and credentials
+*.pem
+*.key
+.env
+
+# Editors and operating systems
+.Rhistory
+.RData
+.Rproj.user/
+__pycache__/
+.DS_Store
+Thumbs.db
