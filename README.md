@@ -27,6 +27,7 @@ MyProject/                  <- run the pipeline from here
 │   (created by the pipeline:)
 ├── trimmed/  bam/  bigwig/  qc/  figures/  regions/  diff/  reference/  logs/
 ├── SampleFiles/DomainCalling/  DomainCalls/    with --domains 1
+├── by_antibody/<antibody>/  every result of one antibody (links), see "Results per antibody"
 ├── pipeline.log
 └── test_run/               everything from --test, same structure
 ```
@@ -237,6 +238,7 @@ counted in the reads before alignment, so they always include duplicates.
 | `plots` | fingerprint, correlation + PCA, deepTools heatmaps/profiles, boxplots | `figures/<set>/...` |
 | `diff` | featureCounts fragments per unit → DESeq2, every condition vs reference, per antibody | `diff/<set>/counts.tsv`, `diff/<set>/<norm>/...` |
 | `domains` *(only with `--domains 1`)* | Domain_Calling (histoneHMM) per antibody, assay and condition, see [Domain calling](#domain-calling---domains-1) | `SampleFiles/DomainCalling/*.tsv`, `DomainCalls/FinalDomains/...` |
+| `split` *(always last, unless `--split 0`)* | links the results of each antibody into a folder of its own, see [Results per antibody](#results-per-antibody-by_antibody) | `by_antibody/<antibody>/...` |
 
 ### QC table (`qc/qc_summary.tsv`)
 
@@ -568,6 +570,56 @@ Things to know:
 - If a group fails, the others still run and the step ends with an error naming the failed
   ones (`logs/domains.<group>.log`). A replicate without any domain also counts as failed.
 
+## Results per antibody (`by_antibody/`)
+
+After the other steps, the `split` step puts the results of each antibody in a folder of
+its own, with the same layout as the project folder. It runs at the end of every run, also
+with `--steps` or `--from`, so it always matches the results. `--split 0` (or `SPLIT=0` in
+`config.sh`) turns it off; `--steps split` runs only this step on a finished run.
+
+```
+by_antibody/
+├── K9me3/
+│   ├── samples.tsv        the samples in this folder: ChIPs, their inputs, IgG
+│   ├── bam/  bigwig/  trimmed/  logs/       files of these samples
+│   ├── qc/                per-sample QC files, plus qc_summary.tsv etc. cut to these samples
+│   ├── figures/<set>/     heatmap_coverage_*_K9me3, boxplots/*_K9me3_*, tables cut
+│   ├── diff/<set>/        K9me3_* DESeq2 results, counts.tsv and summary.tsv cut
+│   ├── DomainCalls/  SampleFiles/DomainCalling/   with --domains 1
+│   └── all_antibodies -> ../all_antibodies
+└── all_antibodies/        files of several antibodies at once
+```
+
+Which samples belong to an antibody:
+
+- its ChIPs;
+- the inputs those ChIPs are paired with. An input used by two antibodies is in both folders;
+- the IgG samples of the same assay (as in the coverage heatmaps).
+
+How each file is placed:
+
+- **Files of one sample or one antibody** (named after it: BAMs, bigWigs, per-sample QC and logs,
+  `*_<antibody>*` figures, DESeq2 results and domain calls) are **symlinks** to the originals.
+  They take no extra space, and the originals stay where the pipeline needs them to resume.
+  The links are relative, so the project folder can be moved or copied as a whole.
+- **Tables over several antibodies** are written as small real files cut to that antibody's
+  samples: rows for `qc_summary.tsv`, `scale_factors.tsv`, `sample_meta.tsv`,
+  `background_offsets.tsv`, `kmetstat_specificity.tsv` and `fingerprint_metrics.tsv`;
+  columns for `counts.tsv`, `*_per_unit.tsv` and `summary_*.tab`; the antibody's rows of the
+  DESeq2 `summary.tsv`.
+- **Everything else** is linked into `by_antibody/all_antibodies/`: figures of all samples
+  (fingerprint, correlation, PCA, the `log2ratio_centered` heatmap of all ChIPs), their
+  matrices, `featureCounts_*.txt`, `regions/`, `reference/` and `pipeline.log`.
+
+Things to know:
+
+- The folder is rebuilt on every run, so don't put files of your own in it. The step stops if
+  `by_antibody/` exists but wasn't made by it (it looks for `by_antibody/.made_by_split`).
+- To hand over real files rather than links, copy with links followed:
+  `cp -rL by_antibody/K9me3 /destination/` or `rsync -aL by_antibody/K9me3/ /destination/`.
+- The folder name is `SPLIT_DIR` in `config.sh` (default `by_antibody`); it is made inside the
+  output folder, so `--test` and `--subsample` runs get their own.
+
 ## BAM files (`bam/`)
 
 | file | what it holds | used for |
@@ -662,6 +714,14 @@ which the pipeline checks at start-up.
 | (path) | with `--domains 1`: Domain_Calling at `$DOMAIN_PIPELINE`; its own config names its envs (samtools and python3; R with histoneHMM) |
 
 ## Changelog
+
+### v1.3
+
+- New step `split`, the last step of every run: the results of each antibody (BAMs, bigWigs,
+  QC, figures, DESeq2, domains) are linked into `by_antibody/<antibody>/`, with the tables of
+  several antibodies cut to its samples and the shared figures in `by_antibody/all_antibodies/`.
+  See [Results per antibody](#results-per-antibody-by_antibody). New option `--split 0|1` and
+  settings `SPLIT` and `SPLIT_DIR`.
 
 ### v1.2
 

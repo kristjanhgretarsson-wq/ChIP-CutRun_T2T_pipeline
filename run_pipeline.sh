@@ -11,12 +11,14 @@
 #   diff        DESeq2 per CenSat unit, heatmap + forest plots
 #   domains     broad domains per antibody, assay and condition (Domain_Calling); only with
 #               --domains 1 or when named in --steps / --from
+#   split       links the results of each antibody into by_antibody/<antibody>/ (always
+#               last, after any steps; --split 0 turns it off)
 #
 # Usage:
 #   cd <project>            # the folder that holds samples.tsv and FastqFiles/
 #   bash /path/to/ChIP_T2T_pipeline/run_pipeline.sh [-c config.sh] [--samplefile FILE]
 #        [--spikeIN none|s2|kmetstat|kmetstat+s2] [--CHM13 0|1] [--CDR 0|1]
-#        [--domains 0|1] [--steps qc,bigwig] [--from bigwig] [--force] [--test | --subsample X]
+#        [--domains 0|1] [--split 0|1] [--steps qc,bigwig] [--from bigwig] [--force] [--test | --subsample X]
 #
 #   Project layout (everything is relative to the folder the pipeline is run from):
 #     samples.tsv         fastq_1 / fastq_2 hold file names only (columns: see README)
@@ -43,7 +45,11 @@
 #   --domains 0|1       1: also run the domains step, last (default 0): writes
 #                       SampleFiles/DomainCalling/<antibody>_<assay>_<condition>.tsv and
 #                       calls DOMAIN_PIPELINE on each; results in DomainCalls/
-#   --steps LIST        comma-separated steps to run (default: all but domains, in order)
+#   --split 0|1         1 (default): after the steps, link each antibody's files (BAMs,
+#                       bigWigs, QC, figures, DESeq2, domains) into SPLIT_DIR/<antibody>/,
+#                       with tables cut to its samples; shared files in all_antibodies/
+#   --steps LIST        comma-separated steps to run (default: all but domains, in order;
+#                       split is added unless --split 0)
 #   --from STEP         run STEP and every step after it
 #   --force             redo the selected steps even if their outputs exist
 #   --test              subsample every FASTQ pair to TEST_READS (seqtk) and write
@@ -60,12 +66,12 @@ set -euo pipefail
 
 PIPELINE_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 PROJECT_DIR="$(pwd)"               # where the pipeline is run: samples.tsv, FastqFiles/, outputs
-ALL_STEPS=(reference preprocess qc bigwig regions plots diff domains)
+ALL_STEPS=(reference preprocess qc bigwig regions plots diff domains split)
 
-usage() { sed -n '3,57p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'; exit "${1:-0}"; }
+usage() { sed -n '3,62p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'; exit "${1:-0}"; }
 
 CONFIG="$PIPELINE_DIR/config.sh"; STEPS=""; FROM=""; FORCE_ARG=0; DRY=0; TEST=0; SPIKE_ARG=""; CHM13_ARG=""; CDR_ARG=""
-SAMPLEFILE_ARG=""; SUBSAMPLE_ARG=""; DOMAINS_ARG=""
+SAMPLEFILE_ARG=""; SUBSAMPLE_ARG=""; DOMAINS_ARG=""; SPLIT_ARG=""
 while (( $# )); do
     case "$1" in
         -c|--config) CONFIG="$2"; shift ;;
@@ -75,6 +81,7 @@ while (( $# )); do
         --CHM13|--chm13) CHM13_ARG="$2"; shift ;;
         --CDR|--cdr) CDR_ARG="$2"; shift ;;
         --domains)   DOMAINS_ARG="$2"; shift ;;
+        --split)     SPLIT_ARG="$2"; shift ;;
         --steps)     STEPS="$2"; shift ;;
         --from)      FROM="$2"; shift ;;
         --force)     FORCE_ARG=1 ;;
@@ -155,6 +162,9 @@ USE_CDR=0; [[ "$CHM13" == 1 || "$CDR" == 1 ]] && USE_CDR=1
 # Domain calling: --domains beats DOMAINS in the config
 DOMAINS="${DOMAINS_ARG:-${DOMAINS:-0}}"
 [[ "$DOMAINS" == 0 || "$DOMAINS" == 1 ]] || { echo "unknown --domains '$DOMAINS' (use 0 or 1)" >&2; exit 1; }
+# Results per antibody: --split beats SPLIT in the config
+SPLIT="${SPLIT_ARG:-${SPLIT:-1}}"; SPLIT_DIR="${SPLIT_DIR:-by_antibody}"
+[[ "$SPLIT" == 0 || "$SPLIT" == 1 ]] || { echo "unknown --split '$SPLIT' (use 0 or 1)" >&2; exit 1; }
 mkdir -p "$OUTDIR"; OUTDIR="$(cd "$OUTDIR" && pwd)"
 
 # Loaded with \r stripped, so files saved with Windows line endings (CRLF) still work
@@ -173,12 +183,20 @@ if [[ -n "$STEPS" ]]; then
 elif [[ -n "$FROM" ]]; then
     on=0; for s in "${ALL_STEPS[@]}"; do [[ "$s" == "$FROM" ]] && on=1
         [[ "$s" == domains && "$DOMAINS" == 0 && "$FROM" != domains ]] && continue
+        [[ "$s" == split && "$FROM" != split ]] && continue   # added below
         (( on )) && run+=("$s"); done
     (( ${#run[@]} )) || die "unknown step for --from: $FROM"
 else
-    for s in "${ALL_STEPS[@]}"; do [[ "$s" == domains && "$DOMAINS" == 0 ]] || run+=("$s"); done
+    for s in "${ALL_STEPS[@]}"; do [[ "$s" == split || ( "$s" == domains && "$DOMAINS" == 0 ) ]] || run+=("$s"); done
 fi
 [[ "$DOMAINS_ARG" == 1 && " ${run[*]} " != *" domains "* ]] && run+=(domains)   # with --steps
+# split always comes last, after whatever ran (unless --split 0), so it matches the results
+if [[ " ${run[*]} " == *" split "* ]]; then
+    keep=(); for s in "${run[@]}"; do [[ "$s" == split ]] || keep+=("$s"); done
+    run=(${keep[@]+"${keep[@]}"} split)
+elif [[ "$SPLIT" == 1 ]]; then
+    run+=(split)
+fi
 for s in "${run[@]}"; do [[ " ${ALL_STEPS[*]} " == *" $s "* ]] || die "unknown step: $s (steps: ${ALL_STEPS[*]})"; done
 
 # ---- go -------------------------------------------------------------------------
@@ -227,6 +245,7 @@ if [[ " ${run[*]} " == *" domains "* ]]; then
     load_domain_groups
     print_domain_groups
 fi
+if [[ " ${run[*]} " == *" split "* ]]; then SPLIT=1 print_split_groups; fi
 n_missing=$(check_fastqs)
 if (( DRY )); then
     (( n_missing == 0 )) && log "All FASTQs found in $FASTQ_DIR"
@@ -261,3 +280,4 @@ for s in "${run[@]}"; do
     "step_$s"
 done
 log "Done. QC: $QC_TABLE | figures: $OUTDIR/figures | DESeq2: $OUTDIR/diff"
+if [[ " ${run[*]} " == *" split "* ]]; then log "Per antibody: $OUTDIR/$SPLIT_DIR/<antibody>/"; fi

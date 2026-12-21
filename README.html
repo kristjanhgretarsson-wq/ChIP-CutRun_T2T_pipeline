@@ -382,6 +382,8 @@ the project folder)</a>
 </ul></li>
 <li><a href="#domain-calling---domains-1" id="toc-domain-calling---domains-1">Domain calling
 (<code>--domains 1</code>)</a></li>
+<li><a href="#results-per-antibody-by_antibody" id="toc-results-per-antibody-by_antibody">Results per antibody
+(<code>by_antibody/</code>)</a></li>
 <li><a href="#bam-files-bam" id="toc-bam-files-bam">BAM files
 (<code>bam/</code>)</a></li>
 <li><a href="#chm13-samples---chm13-1" id="toc-chm13-samples---chm13-1">CHM13 samples
@@ -394,6 +396,7 @@ the project folder)</a>
 <li><a href="#requirements" id="toc-requirements">Requirements</a></li>
 <li><a href="#changelog" id="toc-changelog">Changelog</a>
 <ul>
+<li><a href="#v1.3" id="toc-v1.3">v1.3</a></li>
 <li><a href="#v1.2" id="toc-v1.2">v1.2</a></li>
 <li><a href="#v1.1" id="toc-v1.1">v1.1</a></li>
 <li><a href="#v1.0" id="toc-v1.0">v1.0</a></li>
@@ -433,6 +436,7 @@ folders are created in the project folder, next to
 │   (created by the pipeline:)
 ├── trimmed/  bam/  bigwig/  qc/  figures/  regions/  diff/  reference/  logs/
 ├── SampleFiles/DomainCalling/  DomainCalls/    with --domains 1
+├── by_antibody/&lt;antibody&gt;/  every result of one antibody (links), see &quot;Results per antibody&quot;
 ├── pipeline.log
 └── test_run/               everything from --test, same structure</code></pre>
 <p><code>FASTQ_DIR</code> and <code>OUTDIR</code> in
@@ -845,6 +849,12 @@ reference, per antibody</td>
 <a href="#domain-calling---domains-1">Domain calling</a></td>
 <td><code>SampleFiles/DomainCalling/*.tsv</code>,
 <code>DomainCalls/FinalDomains/...</code></td>
+</tr>
+<tr class="odd">
+<td><code>split</code> <em>(always last, unless
+<code>--split 0</code>)</em></td>
+<td>links the results of each antibody into a folder of its own, see <a href="#results-per-antibody-by_antibody">Results per antibody</a></td>
+<td><code>by_antibody/&lt;antibody&gt;/...</code></td>
 </tr>
 </tbody>
 </table>
@@ -1426,6 +1436,72 @@ error naming the failed ones
 domain also counts as failed.</li>
 </ul>
 </div>
+<div id="results-per-antibody-by_antibody" class="section level2">
+<h2>Results per antibody (<code>by_antibody/</code>)</h2>
+<p>After the other steps, the <code>split</code> step puts the results
+of each antibody in a folder of its own, with the same layout as the
+project folder. It runs at the end of every run, also with
+<code>--steps</code> or <code>--from</code>, so it always matches the
+results. <code>--split 0</code> (or <code>SPLIT=0</code> in
+<code>config.sh</code>) turns it off; <code>--steps split</code> runs
+only this step on a finished run.</p>
+<pre><code>by_antibody/
+├── K9me3/
+│   ├── samples.tsv        the samples in this folder: ChIPs, their inputs, IgG
+│   ├── bam/  bigwig/  trimmed/  logs/       files of these samples
+│   ├── qc/                per-sample QC files, plus qc_summary.tsv etc. cut to these samples
+│   ├── figures/&lt;set&gt;/     heatmap_coverage_*_K9me3, boxplots/*_K9me3_*, tables cut
+│   ├── diff/&lt;set&gt;/        K9me3_* DESeq2 results, counts.tsv and summary.tsv cut
+│   ├── DomainCalls/  SampleFiles/DomainCalling/   with --domains 1
+│   └── all_antibodies -&gt; ../all_antibodies
+└── all_antibodies/        files of several antibodies at once</code></pre>
+<p>Which samples belong to an antibody:</p>
+<ul>
+<li>its ChIPs;</li>
+<li>the inputs those ChIPs are paired with. An input used by two
+antibodies is in both folders;</li>
+<li>the IgG samples of the same assay (as in the coverage
+heatmaps).</li>
+</ul>
+<p>How each file is placed:</p>
+<ul>
+<li><strong>Files of one sample or one antibody</strong> (named after
+it: BAMs, bigWigs, per-sample QC and logs,
+<code>*_&lt;antibody&gt;*</code> figures, DESeq2 results and domain
+calls) are <strong>symlinks</strong> to the originals. They take no
+extra space, and the originals stay where the pipeline needs them to
+resume. The links are relative, so the project folder can be moved or
+copied as a whole.</li>
+<li><strong>Tables over several antibodies</strong> are written as small
+real files cut to that antibody’s samples: rows for
+<code>qc_summary.tsv</code>, <code>scale_factors.tsv</code>,
+<code>sample_meta.tsv</code>, <code>background_offsets.tsv</code>,
+<code>kmetstat_specificity.tsv</code> and
+<code>fingerprint_metrics.tsv</code>; columns for
+<code>counts.tsv</code>, <code>*_per_unit.tsv</code> and
+<code>summary_*.tab</code>; the antibody’s rows of the DESeq2
+<code>summary.tsv</code>.</li>
+<li><strong>Everything else</strong> is linked into
+<code>by_antibody/all_antibodies/</code>: figures of all samples
+(fingerprint, correlation, PCA, the <code>log2ratio_centered</code>
+heatmap of all ChIPs), their matrices, <code>featureCounts_*.txt</code>,
+<code>regions/</code>, <code>reference/</code> and
+<code>pipeline.log</code>.</li>
+</ul>
+<p>Things to know:</p>
+<ul>
+<li>The folder is rebuilt on every run, so don’t put files of your own
+in it. The step stops if <code>by_antibody/</code> exists but wasn’t
+made by it (it looks for <code>by_antibody/.made_by_split</code>).</li>
+<li>To hand over real files rather than links, copy with links followed:
+<code>cp -rL by_antibody/K9me3 /destination/</code> or
+<code>rsync -aL by_antibody/K9me3/ /destination/</code>.</li>
+<li>The folder name is <code>SPLIT_DIR</code> in <code>config.sh</code>
+(default <code>by_antibody</code>); it is made inside the output folder,
+so <code>--test</code> and <code>--subsample</code> runs get their
+own.</li>
+</ul>
+</div>
 <div id="bam-files-bam" class="section level2">
 <h2>BAM files (<code>bam/</code>)</h2>
 <table>
@@ -1616,6 +1692,18 @@ and python3; R with histoneHMM)</td>
 </div>
 <div id="changelog" class="section level2">
 <h2>Changelog</h2>
+<div id="v1.3" class="section level3">
+<h3>v1.3</h3>
+<ul>
+<li>New step <code>split</code>, the last step of every run: the results
+of each antibody (BAMs, bigWigs, QC, figures, DESeq2, domains) are
+linked into <code>by_antibody/&lt;antibody&gt;/</code>, with the tables
+of several antibodies cut to its samples and the shared figures in
+<code>by_antibody/all_antibodies/</code>. See <a href="#results-per-antibody-by_antibody">Results per antibody</a>. New
+option <code>--split 0|1</code> and settings <code>SPLIT</code> and
+<code>SPLIT_DIR</code>.</li>
+</ul>
+</div>
 <div id="v1.2" class="section level3">
 <h3>v1.2</h3>
 <ul>

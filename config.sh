@@ -172,3 +172,10 @@ DOMAIN_MIN_MAPQ="${DOMAIN_MIN_MAPQ:-0}"
 # Meant for broad marks, so leave out e.g. K27ac or CENP-A: "K9me2 K27me2"
 DOMAIN_ANTIBODIES="${DOMAIN_ANTIBODIES:-}"
 # Every other setting (bins, posterior, consensus, jobs, conda envs): $DOMAIN_PIPELINE/config.sh
+
+# ---- Results per antibody (step split, last step of every run) -----------------
+# 1 = after every run, link each antibody's files into SPLIT_DIR/<antibody>/ (bam, bigwig,
+# qc, figures, diff, DomainCalls, ...), cut the shared tables to its samples, and put the
+# files of several antibodies in SPLIT_DIR/all_antibodies/. --split 0|1 overrides.
+SPLIT="${SPLIT:-1}"
+SPLIT_DIR="${SPLIT_DIR:-by_antibody}"   # inside the output folder; rebuilt on every run
