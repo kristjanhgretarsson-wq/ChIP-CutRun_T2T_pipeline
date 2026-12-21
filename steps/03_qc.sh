@@ -102,7 +102,7 @@ step_qc() {
     # columns of $raw: 2 role, 6 input ("-": none), 14 hs, 15 dm (S2), 17 K-MetStat all,
     # 18 K-MetStat target, 19 assay, 20 spike-in mode of the sample
     awk -F'\t' -v OFS='\t' -v s2="$SPIKE_S2" -v kmet="$SPIKE_KMET" -v sets="$READ_SETS" \
-        -v min_k="$MIN_KMETSTAT_READS" \
+        -v min_k="$MIN_KMETSTAT_READS" -v hscol="$(( DIPLOID == 1 ? 13 : 14 ))" \
         -v sf_out="$FACTORS" -v meta="$OUTDIR/qc/sample_meta.tsv" '
         function pct(a, b) { return (a == "NA" || b == "NA" || b == 0) ? "NA" : sprintf("%.2f", 100 * a / b) }
         function median(a, m,    i, j, t) {
@@ -113,9 +113,11 @@ step_qc() {
         NR == 1 { next }
         { n++; for (i = 1; i <= NF; i++) v[n, i] = $i
           # input spike-in ratios, one per spike-in type: S2 fragments and all barcode reads per human fragment
-          if ($2 == "input" && num($14)) {
-              if (num($15)) { r["s2", $1] = $15 / $14; rs[++nrs] = r["s2", $1] }
-              if (num($17)) { r["kmetstat", $1] = $17 / $14; rk[++nrk] = r["kmetstat", $1] }
+          # (human fragments: MAPQ >= MIN_MAPQ, or all of them for a diploid genome, where reads
+          # in regions identical on both haplotypes have MAPQ 0-1: hscol 13 = fragments_all)
+          if ($2 == "input" && num($hscol)) {
+              if (num($15)) { r["s2", $1] = $15 / $hscol; rs[++nrs] = r["s2", $1] }
+              if (num($17)) { r["kmetstat", $1] = $17 / $hscol; rk[++nrk] = r["kmetstat", $1] }
           } }
         END {
             med["s2"] = median(rs, nrs); med["kmetstat"] = median(rk, nrk)
@@ -162,7 +164,7 @@ step_qc() {
             gm = nsf ? exp(lsum / nsf) : 1
 
             for (k = 1; k <= n; k++) {
-                name = v[k, 1]; role = v[k, 2]; dm = v[k, 15]; hs = v[k, 14]; ka = v[k, 17]
+                name = v[k, 1]; role = v[k, 2]; dm = v[k, 15]; hs = v[k, hscol]; ka = v[k, 17]
                 sf = (raw[k] == "") ? "NA" : sprintf("%.6g", raw[k] / gm)
                 ps2 = (v[k, 20] ~ /s2/); pkm = (v[k, 20] ~ /kmetstat/)
                 pdm = ps2 ? pct(dm, (hs == "NA" || dm == "NA") ? "NA" : hs + dm) : "NA"

@@ -60,6 +60,13 @@ step_domains() {
     local runner="$DOMAIN_PIPELINE/run_domain_calling.sh" conf="$DOMAIN_OUT/domain_config.sh"
     local g i s b f sheet cons args redo chroms='^chr([0-9]+|[XY])$' failed=()
     [[ "$DROP_CHRY" == 1 ]] && chroms='^chr([0-9]+|X)$'   # all.bam has no chrY reads
+    if [[ "$DIPLOID" == 1 ]]; then
+        # diploid genome: the contigs (e.g. GenBank accessions) of those chromosomes, both copies
+        chroms="$(awk -F'\t' -v re="$chroms" '$2 ~ re { gsub(/[.]/, "[.]", $1); printf "%s%s", (n++ ? "|" : ""), $1 }' \
+                  "$CONTIG_CHROM_FILE")"
+        [[ -n "$chroms" ]] || die "no chromosome contigs in $CONTIG_CHROM_FILE for domain calling"
+        chroms="^($chroms)\$"
+    fi
     for g in "${DOMAIN_GROUPS[@]}"; do
         for i in ${DOMAIN_MEMBERS[$g]}; do
             b="$(bam "${S_NAME[$i]}" all)"

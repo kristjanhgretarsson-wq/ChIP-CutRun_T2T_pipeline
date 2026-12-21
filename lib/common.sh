@@ -311,6 +311,29 @@ HS_CONTIGS_FILE="$OUTDIR/reference/hs_contigs.txt"   # written by the reference 
 
 index_exists() { [[ -s "$1.1.bt2" || -s "$1.1.bt2l" ]]; }
 
+# Diploid genomes (DIPLOID=1, e.g. --genome rpe1): contig -> chromosome, so both haplotype
+# copies of a chromosome are merged into one unit in the regions step (written by reference)
+CONTIG_CHROM_FILE="$OUTDIR/reference/contig_chrom.tsv"
+# Genome the output folder was made with (written by reference); one folder holds one genome
+GENOME_FILE="$OUTDIR/reference/genome.txt"
+# contig_map_arg: the map for awk -v cmap=..., empty for haploid genomes
+contig_map_arg() {
+    if [[ "${DIPLOID:-0}" == 1 ]]; then
+        [[ -s "$CONTIG_CHROM_FILE" ]] || die "$CONTIG_CHROM_FILE missing - run the reference step first"
+        echo "$CONTIG_CHROM_FILE"
+    fi
+}
+
+# BG_SKIP_CHROMS as contig names: diploid genomes skip every contig of those chromosomes
+bg_skip_contigs() {
+    if [[ "${DIPLOID:-0}" == 1 && -s "$CONTIG_CHROM_FILE" ]]; then
+        awk -F'\t' -v skip="$BG_SKIP_CHROMS" 'BEGIN { n = split(skip, k, " "); for (i = 1; i <= n; i++) s[k[i]] = 1 }
+            ($2 in s) || ($1 in s) { printf "%s%s", (c++ ? " " : ""), $1 } END { if (!c) printf "%s", skip }' "$CONTIG_CHROM_FILE"
+    else
+        echo "$BG_SKIP_CHROMS"
+    fi
+}
+
 # Fills HS_CONTIGS: human contigs used for every read set (chrY left out if DROP_CHRY=1).
 load_contigs() {
     [[ -s "$HS_CONTIGS_FILE" ]] || die "$HS_CONTIGS_FILE missing - run the reference step first"

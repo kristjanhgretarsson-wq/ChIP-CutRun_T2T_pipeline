@@ -110,7 +110,7 @@ step_bigwig() {
             python "$PIPELINE_DIR/scripts/center_log2.py" \
                 --chip-cpm "$dir/$s.CPM.bw" --input-cpm "$dir/$input.CPM.bw" --offset-out "$out.offset.tsv" \
                 --bin "$BIN_SIZE" --window "$BG_WINDOW" --quantile "$BG_QUANTILE" \
-                --min-input-frac "$BG_MIN_INPUT_FRAC" --skip-chroms "$BG_SKIP_CHROMS" \
+                --min-input-frac "$BG_MIN_INPUT_FRAC" --skip-chroms "$(bg_skip_contigs)" \
                 > "$clog" 2>&1 || die "[$s] background estimate failed, see $clog"
 
             local used="$BG_METHOD"

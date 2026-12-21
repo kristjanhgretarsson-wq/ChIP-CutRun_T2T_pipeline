@@ -393,6 +393,8 @@ the project folder)</a>
 <code>kmer</code></a></li>
 <li><a href="#cdr" id="toc-cdr">2. CDR</a></li>
 </ul></li>
+<li><a href="#rpe1-genome---genome-rpe1" id="toc-rpe1-genome---genome-rpe1">RPE1 genome
+(<code>--genome rpe1</code>)</a></li>
 <li><a href="#requirements" id="toc-requirements">Requirements</a></li>
 <li><a href="#changelog" id="toc-changelog">Changelog</a>
 <ul>
@@ -417,7 +419,9 @@ statistics per centromere unit: the active HOR array of each chromosome
 e.g. <code>chr3|active_hor(S01/1C3H1L)</code> or
 <code>chr9|hsat3</code>.</p>
 <p>With <code>--CHM13 1</code> (CHM13 cells) the pipeline adds the CDRs
-and a positional single-copy k-mer analysis; see <a href="#chm13-samples---chm13-1">CHM13 samples</a>.</p>
+and a positional single-copy k-mer analysis; see <a href="#chm13-samples---chm13-1">CHM13 samples</a>. With
+<code>--genome rpe1</code> it aligns to the diploid T2T-RPE1 genome
+instead; see <a href="#rpe1-genome---genome-rpe1">RPE1 genome</a>.</p>
 <div class="float">
 <img role="img" aria-label="pipeline" src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA5MDAgMTA5MCIgd2lkdGg9IjkwMCIgaGVpZ2h0PSIxMDkwIiBmb250LWZhbWlseT0iSGVsdmV0aWNhLCBBcmlhbCwgc2Fucy1zZXJpZiI+CiAgPGRlZnM+CiAgICA8bWFya2VyIGlkPSJhcnIiIHZpZXdCb3g9IjAgMCAxMCAxMCIgcmVmWD0iOSIgcmVmWT0iNSIgbWFya2VyV2lkdGg9IjciIG1hcmtlckhlaWdodD0iNyIgb3JpZW50PSJhdXRvLXN0YXJ0LXJldmVyc2UiPgogICAgICA8cGF0aCBkPSJNMCwwIEwxMCw1IEwwLDEwIHoiIGZpbGw9IiM0NDQiLz4KICAgIDwvbWFya2VyPgogICAgPHN0eWxlPgogICAgICAudCAgeyBmb250LXNpemU6IDE1cHg7IGZvbnQtd2VpZ2h0OiA3MDA7IGZpbGw6ICMxYTFhMWE7IH0KICAgICAgLnMgIHsgZm9udC1zaXplOiAxMnB4OyBmaWxsOiAjMzMzOyB9CiAgICAgIC5tICB7IGZvbnQtc2l6ZTogMTFweDsgZmlsbDogIzU1NTsgZm9udC1mYW1pbHk6IENvbnNvbGFzLCBNZW5sbywgbW9ub3NwYWNlOyB9CiAgICAgIC5oICB7IGZvbnQtc2l6ZTogMjBweDsgZm9udC13ZWlnaHQ6IDcwMDsgZmlsbDogIzFhMWExYTsgfQogICAgICAuayAgeyBmb250LXNpemU6IDExcHg7IGZvbnQtd2VpZ2h0OiA3MDA7IGZpbGw6ICM3Nzc7IGxldHRlci1zcGFjaW5nOiAwLjVweDsgfQogICAgICAubCAgeyBzdHJva2U6ICM0NDQ7IHN0cm9rZS13aWR0aDogMS42OyBmaWxsOiBub25lOyBtYXJrZXItZW5kOiB1cmwoI2Fycik7IH0KICAgICAgLmxkIHsgc3Ryb2tlOiAjOTk5OyBzdHJva2Utd2lkdGg6IDEuMjsgZmlsbDogbm9uZTsgc3Ryb2tlLWRhc2hhcnJheTogNCA0OyBtYXJrZXItZW5kOiB1cmwoI2Fycik7IH0KICAgICAgLm91dCB7IGZpbGw6ICNmZmZmZmY7IHN0cm9rZTogI2JiYjsgc3Ryb2tlLXdpZHRoOiAxOyB9CiAgICA8L3N0eWxlPgogIDwvZGVmcz4KICA8cmVjdCB3aWR0aD0iOTAwIiBoZWlnaHQ9IjEwOTAiIGZpbGw9IiNmZmZmZmYiLz4KICA8dGV4dCBjbGFzcz0iaCIgeD0iMzAiIHk9IjM2Ij5ydW5fcGlwZWxpbmUuc2g6IEs1NjIgQ2hJUC1zZXEg4oaSIFQyVC1DSE0xM3YyLjAsIGNlbnRyb21lcmUtYXdhcmU8L3RleHQ+CiAgPHRleHQgY2xhc3M9ImsiIHg9IjQwIiB5PSI2MiI+U1RFUCAoLS1zdGVwcyAvIC0tZnJvbSk8L3RleHQ+CiAgPHRleHQgY2xhc3M9ImsiIHg9IjUwMCIgeT0iNjIiPk1BSU4gT1VUUFVUUyAoaW4gT1VURElSKTwvdGV4dD4KCiAgPCEtLSBpbnB1dHMgLS0+CiAgPHJlY3QgeD0iNDAiIHk9IjcwIiB3aWR0aD0iNDMwIiBoZWlnaHQ9IjgwIiByeD0iOCIgZmlsbD0iI0ZBRkFGQSIgc3Ryb2tlPSIjNDQ0IiBzdHJva2Utd2lkdGg9IjEuNSIvPgogIDx0ZXh0IGNsYXNzPSJ0IiB4PSI1NiIgeT0iOTQiPklucHV0czogY29uZmlnLnNoICsgc2FtcGxlcy50c3YgIFstLXRlc3Q6IDEwMGsgcGFpcnNdPC90ZXh0PgogIDx0ZXh0IGNsYXNzPSJtIiB4PSI1NiIgeT0iMTE0Ij5uYW1lIGZhc3RxXzEgZmFzdHFfMiBhbnRpYm9keSBjb25kaXRpb24gcmVwbGljYXRlPC90ZXh0PgogIDx0ZXh0IGNsYXNzPSJzIiB4PSI1NiIgeT0iMTMyIj5hbnRpYm9keSA9IGlucHV0IHwgdGFyZ2V0IMK3IGNvbmRpdGlvbiA9IGNvbnRyb2wsIFQxLCBUMiDigKY8L3RleHQ+CiAgPHRleHQgY2xhc3M9InMiIHg9IjU2IiB5PSIxNDYiPmVhY2ggQ2hJUCDihpQgaW5wdXQgb2Ygc2FtZSBjb25kaXRpb24gKyByZXBsaWNhdGUgKC0tZHJ5LXJ1biBzaG93cyBpdCk8L3RleHQ+CgogIDwhLS0gcmVmZXJlbmNlIC0tPgogIDxyZWN0IHg9IjQwIiB5PSIxODAiIHdpZHRoPSI0MzAiIGhlaWdodD0iODAiIHJ4PSI4IiBmaWxsPSIjRjJGMkYyIiBzdHJva2U9IiM3NzciIHN0cm9rZS13aWR0aD0iMS41Ii8+CiAgPHRleHQgY2xhc3M9InQiIHg9IjU2IiB5PSIyMDQiPnJlZmVyZW5jZSAocHJlbWFkZSBpbmRleGVzKTwvdGV4dD4KICA8dGV4dCBjbGFzcz0icyIgeD0iNTYiIHk9IjIyMyI+SFNfSU5ERVggY2htMTN2Mi4wIMK3IERNX0lOREVYIEJER1A2ICgtLXNwaWtlSU4gczIpPC90ZXh0PgogIDx0ZXh0IGNsYXNzPSJzIiB4PSI1NiIgeT0iMjQwIj5jb250aWdzIChjaHJZIGRyb3BwZWQpIMK3IEJFRHMgY2hlY2tlZCDCtyBDSE0xMzogay1tZXIgREI8L3RleHQ+CiAgPHJlY3QgY2xhc3M9Im91dCIgeD0iNTAwIiB5PSIxODAiIHdpZHRoPSIzNzAiIGhlaWdodD0iODAiIHJ4PSI2Ii8+CiAgPHRleHQgY2xhc3M9Im0iIHg9IjUxNCIgeT0iMjEyIj5yZWZlcmVuY2UvaHNfY29udGlncy50eHQ8L3RleHQ+CiAgPHRleHQgY2xhc3M9InMiIHg9IjUxNCIgeT0iMjM0Ij5pbmRleGVzIGFyZSBvbmx5IHJlYWQsIG5ldmVyIHJlYnVpbHQ8L3RleHQ+CgogIDwhLS0gcHJlcHJvY2VzcyAtLT4KICA8cmVjdCB4PSI0MCIgeT0iMjkwIiB3aWR0aD0iNDMwIiBoZWlnaHQ9Ijk1IiByeD0iOCIgZmlsbD0iI0VFRTlGNyIgc3Ryb2tlPSIjNkE0RkEzIiBzdHJva2Utd2lkdGg9IjEuNSIvPgogIDx0ZXh0IGNsYXNzPSJ0IiB4PSI1NiIgeT0iMzE0Ij5wcmVwcm9jZXNzIChwZXIgc2FtcGxlKTwvdGV4dD4KICA8dGV4dCBjbGFzcz0icyIgeD0iNTYiIHk9IjMzMyI+W3NlcXRrXSDihpIgY3V0YWRhcHQg4oaSIGJvd3RpZTIgaHVtYW4g4oaSIGZpeG1hdGUvc29ydC9tYXJrZHVwIC1yPC90ZXh0PgogIDx0ZXh0IGNsYXNzPSJzIiB4PSI1NiIgeT0iMzUwIj4tLXNwaWtlSU4gczI6IG5vbi1odW1hbiBwYWlycyDihpIgYm93dGllMiBCREdQNiDihpIgbWFya2R1cDwvdGV4dD4KICA8dGV4dCBjbGFzcz0icyIgeD0iNTYiIHk9IjM2NyI+YW5hbHlzaXMgQkFNOiBwcm9wZXIgcGFpcnMsIGFsbCBNQVBRIChtdWx0aW1hcHBlcnMgcmFuZG9tKTwvdGV4dD4KICA8dGV4dCBjbGFzcz0icyIgeD0iNTYiIHk9IjM4MCIgZmlsbD0iIzZBNEZBMyI+LS1DSE0xMyAxOiBrbWVyLmJhbSA9IHBhaXJzIHdpdGggYSBzaW5nbGUtY29weSA1MS1tZXI8L3RleHQ+CiAgPHJlY3QgY2xhc3M9Im91dCIgeD0iNTAwIiB5PSIyOTAiIHdpZHRoPSIzNzAiIGhlaWdodD0iOTUiIHJ4PSI2Ii8+CiAgPHRleHQgY2xhc3M9Im0iIHg9IjUxNCIgeT0iMzE4Ij5iYW0vJmx0O25hbWUmZ3Q7LnthbGwsc3Bpa2VpbixrbWVyfS5iYW0gKCtkZWR1cCk8L3RleHQ+CiAgPHRleHQgY2xhc3M9Im0iIHg9IjUxNCIgeT0iMzM4Ij5xYy8mbHQ7bmFtZSZndDsue2N1dGFkYXB0LGJvd3RpZTIsbWFya2R1cH0udHh0PC90ZXh0PgogIDx0ZXh0IGNsYXNzPSJtIiB4PSI1MTQiIHk9IjM1OCI+cWMvJmx0O25hbWUmZ3Q7LnNwaWtlaW4udHh0PC90ZXh0PgoKICA8IS0tIHFjIC0tPgogIDxyZWN0IHg9IjQwIiB5PSI0MTUiIHdpZHRoPSI0MzAiIGhlaWdodD0iOTUiIHJ4PSI4IiBmaWxsPSIjRTZGMEZBIiBzdHJva2U9IiMzQjZFQTgiIHN0cm9rZS13aWR0aD0iMS41Ii8+CiAgPHRleHQgY2xhc3M9InQiIHg9IjU2IiB5PSI0MzkiPnFjOiBvbmUgdGFibGUgKyBzY2FsZSBmYWN0b3JzPC90ZXh0PgogIDx0ZXh0IGNsYXNzPSJzIiB4PSI1NiIgeT0iNDU4Ij4lIGtlcHQgwrcgJSBhbGlnbmVkIMK3ICUgZHVwbGljYXRlIMK3IGZyYWdtZW50cyDCtyAlIHVuaXF1ZSDCtyAlIHNwaWtlLWluPC90ZXh0PgogIDx0ZXh0IGNsYXNzPSJzIiB4PSI1NiIgeT0iNDc1Ij5jcG1fZmFjdG9yID0gMWU2IC8gaHVtYW4gZnJhZ21lbnRzPC90ZXh0PgogIDx0ZXh0IGNsYXNzPSJzIiB4PSI1NiIgeT0iNDkyIj5zcGlrZV9mYWN0b3Ig4oidIDEvQ2hJUF9kbSDDlyByX2lucHV0L21lZGlhbihyKSwgZ2VvbWVhbiAxIG92ZXIgQ2hJUHM8L3RleHQ+CiAgPHRleHQgY2xhc3M9InMiIHg9IjU2IiB5PSI1MDYiIGZpbGw9IiMzQjZFQTgiPmNvbXB1dGVkIG9uY2U6IHVzZWQgYnkgYmlnV2lncywgbG9nMiB0cmFja3MgYW5kIERFU2VxMjwvdGV4dD4KICA8cmVjdCBjbGFzcz0ib3V0IiB4PSI1MDAiIHk9IjQxNSIgd2lkdGg9IjM3MCIgaGVpZ2h0PSI5NSIgcng9IjYiLz4KICA8dGV4dCBjbGFzcz0ibSIgeD0iNTE0IiB5PSI0NDMiPnFjL3FjX3N1bW1hcnkudHN2PC90ZXh0PgogIDx0ZXh0IGNsYXNzPSJtIiB4PSI1MTQiIHk9IjQ2MyI+cWMvc2NhbGVfZmFjdG9ycy50c3YgwrcgcWMvc2FtcGxlX21ldGEudHN2PC90ZXh0PgogIDx0ZXh0IGNsYXNzPSJtIiB4PSI1MTQiIHk9IjQ4MyI+cWMvcWNfb3ZlcnZpZXcue3BkZixwbmd9PC90ZXh0PgoKICA8IS0tIGJpZ3dpZyAtLT4KICA8cmVjdCB4PSI0MCIgeT0iNTQwIiB3aWR0aD0iNDMwIiBoZWlnaHQ9Ijk1IiByeD0iOCIgZmlsbD0iI0U2RjRFQSIgc3Ryb2tlPSIjMkY4NTVBIiBzdHJva2Utd2lkdGg9IjEuNSIvPgogIDx0ZXh0IGNsYXNzPSJ0IiB4PSI1NiIgeT0iNTY0Ij5iaWd3aWcgKHBlciByZWFkIHNldCk8L3RleHQ+CiAgPHRleHQgY2xhc3M9InMiIHg9IjU2IiB5PSI1ODMiPmFsbCBzYW1wbGVzOiBDUE0gwrcgQ2hJUHM6IGxvZzIoQ2hJUC9pbnB1dCkgcmVhZENvdW50PC90ZXh0PgogIDx0ZXh0IGNsYXNzPSJzIiB4PSI1NiIgeT0iNjAwIj5jZW50ZXJlZCA9IHJlYWRDb3VudCDiiJIgbWVkaWFuIG9mIGxvd2VzdC1DUE0gYmlucyAoMCA9IGJrZ2QpPC90ZXh0PgogIDx0ZXh0IGNsYXNzPSJzIiB4PSI1NiIgeT0iNjE3Ij5zMjogw5cgc3Bpa2VfZmFjdG9yIMK3IGxvZzIoQ2hJUCDDlyBzcGlrZV9mYWN0b3IgLyBpbnB1dCBDUE0pPC90ZXh0PgogIDxyZWN0IGNsYXNzPSJvdXQiIHg9IjUwMCIgeT0iNTQwIiB3aWR0aD0iMzcwIiBoZWlnaHQ9Ijk1IiByeD0iNiIvPgogIDx0ZXh0IGNsYXNzPSJtIiB4PSI1MTQiIHk9IjU2OCI+Ymlnd2lnLyZsdDtzZXQmZ3Q7LyZsdDtuYW1lJmd0Oy5DUE0uYncgwrcgLnNwaWtlaW4uYnc8L3RleHQ+CiAgPHRleHQgY2xhc3M9Im0iIHg9IjUxNCIgeT0iNTg4Ij5iaWd3aWcvJmx0O3NldCZndDsvJmx0O25hbWUmZ3Q7LmxvZzJyYXRpby57cmVhZENvdW50LDwvdGV4dD4KICA8dGV4dCBjbGFzcz0ibSIgeD0iNTE0IiB5PSI2MDQiPiAgICAgICAgICAgICAgICAgICAgY2VudGVyZWQsc3Bpa2Vpbn0uYnc8L3RleHQ+CiAgPHRleHQgY2xhc3M9Im0iIHg9IjUxNCIgeT0iNjI0Ij5xYy9iYWNrZ3JvdW5kX29mZnNldHMudHN2PC90ZXh0PgoKICA8IS0tIHJlZ2lvbnMgLS0+CiAgPHJlY3QgeD0iNDAiIHk9IjY2NSIgd2lkdGg9IjQzMCIgaGVpZ2h0PSI4MCIgcng9IjgiIGZpbGw9IiNGMkYyRjIiIHN0cm9rZT0iIzc3NyIgc3Ryb2tlLXdpZHRoPSIxLjUiLz4KICA8dGV4dCBjbGFzcz0idCIgeD0iNTYiIHk9IjY4OSI+cmVnaW9uczogSE9SIEJFRCArIENlblNhdCAoKyBDRFIgaWYgQ0hNMTMpIOKGkiB1bml0czwvdGV4dD4KICA8dGV4dCBjbGFzcz0icyIgeD0iNTYiIHk9IjcwOCI+ZS5nLiBjaHIzfGFjdGl2ZV9ob3IoUzAxLzFDM0gxTCkgwrcgY2hyOXxoc2F0MzwvdGV4dD4KICA8dGV4dCBjbGFzcz0icyIgeD0iNTYiIHk9IjcyNSI+LS1DSE0xMyAxOiArIGNocjN8Q0RSKOKApiksIGNvdW50ZWQgYXMgaXRzIG93biBzZXQ8L3RleHQ+CiAgPHJlY3QgY2xhc3M9Im91dCIgeD0iNTAwIiB5PSI2NjUiIHdpZHRoPSIzNzAiIGhlaWdodD0iODAiIHJ4PSI2Ii8+CiAgPHRleHQgY2xhc3M9Im0iIHg9IjUxNCIgeT0iNjkzIj5yZWdpb25zL2NlbnNhdF91bml0cy50c3YgwrcgcGllY2VzXyZsdDtzZXQmZ3Q7LnRzdjwvdGV4dD4KICA8dGV4dCBjbGFzcz0ibSIgeD0iNTE0IiB5PSI3MTMiPnJlZ2lvbnMvaGVhdG1hcC97W0NEUixdQWN0aXZlX0hPUixJbmFjdGl2ZV9IT1IsPC90ZXh0PgogIDx0ZXh0IGNsYXNzPSJtIiB4PSI1MTQiIHk9IjcyOSI+ICAgICAgICAgICAgICAgIEhTYXQsT3RoZXJfc2F0ZWxsaXRlfS5iZWQ8L3RleHQ+CgogIDwhLS0gcGxvdHMgLS0+CiAgPHJlY3QgeD0iNDAiIHk9Ijc3NSIgd2lkdGg9IjQzMCIgaGVpZ2h0PSIxMDUiIHJ4PSI4IiBmaWxsPSIjRkZGNEUwIiBzdHJva2U9IiNCNzc5MUYiIHN0cm9rZS13aWR0aD0iMS41Ii8+CiAgPHRleHQgY2xhc3M9InQiIHg9IjU2IiB5PSI3OTkiPnBsb3RzIChwZXIgcmVhZCBzZXQpPC90ZXh0PgogIDx0ZXh0IGNsYXNzPSJzIiB4PSI1NiIgeT0iODE4Ij5wbG90RmluZ2VycHJpbnQgwrcgU3BlYXJtYW4gY29ycmVsYXRpb24gKyBQQ0EgKENQTSwgQ2VuU2F0KTwvdGV4dD4KICA8dGV4dCBjbGFzcz0icyIgeD0iNTYiIHk9IjgzNSI+Y29tcHV0ZU1hdHJpeCBzY2FsZS1yZWdpb25zIOKGkiBwbG90SGVhdG1hcCAvIHBsb3RQcm9maWxlPC90ZXh0PgogIDx0ZXh0IGNsYXNzPSJzIiB4PSI1NiIgeT0iODUyIj5tdWx0aUJpZ3dpZ1N1bW1hcnkg4oaSIFIgYm94cGxvdHMgcGVyIGNsYXNzIMOXIGNvbmRpdGlvbjwvdGV4dD4KICA8dGV4dCBjbGFzcz0icyIgeD0iNTYiIHk9Ijg2OSI+YW5kIGFjdGl2ZSBIT1IgKCsgQ0RSKSBwZXIgY2hyb21vc29tZSDCtyBwZXIgcmVhZCBzZXQ8L3RleHQ+CiAgPHJlY3QgY2xhc3M9Im91dCIgeD0iNTAwIiB5PSI3NzUiIHdpZHRoPSIzNzAiIGhlaWdodD0iMTA1IiByeD0iNiIvPgogIDx0ZXh0IGNsYXNzPSJtIiB4PSI1MTQiIHk9IjgwMyI+ZmlndXJlcy8mbHQ7c2V0Jmd0Oy9maW5nZXJwcmludC57cG5nLHBkZn08L3RleHQ+CiAgPHRleHQgY2xhc3M9Im0iIHg9IjUxNCIgeT0iODIzIj5maWd1cmVzLyZsdDtzZXQmZ3Q7L2NvcnJlbGF0aW9uX3NwZWFybWFuLCBwY2EgKHBuZytwZGYpPC90ZXh0PgogIDx0ZXh0IGNsYXNzPSJtIiB4PSI1MTQiIHk9Ijg0MyI+e2hlYXRtYXAscHJvZmlsZX1fe2xvZzJyYXRpb19jZW50ZXJlZCxjb3ZlcmFnZV8mbHQ7dHJhY2smZ3Q7fTwvdGV4dD4KICA8dGV4dCBjbGFzcz0ibSIgeD0iNTE0IiB5PSI4NjMiPmZpZ3VyZXMvJmx0O3NldCZndDsvYm94cGxvdHMvKl9ieV9jbGFzcywgKl9ob3JfY2RyX2J5X2Nocm9tPC90ZXh0PgoKICA8IS0tIGRpZmYgLS0+CiAgPHJlY3QgeD0iNDAiIHk9IjkxMCIgd2lkdGg9IjQzMCIgaGVpZ2h0PSI5NSIgcng9IjgiIGZpbGw9IiNGREVDRUMiIHN0cm9rZT0iI0MwMzkyQiIgc3Ryb2tlLXdpZHRoPSIxLjUiLz4KICA8dGV4dCBjbGFzcz0idCIgeD0iNTYiIHk9IjkzNCI+ZGlmZjogREVTZXEyIHBlciBDZW5TYXQgdW5pdDwvdGV4dD4KICA8dGV4dCBjbGFzcz0icyIgeD0iNTYiIHk9Ijk1MyI+ZmVhdHVyZUNvdW50cyAtcCAtLWNvdW50UmVhZFBhaXJzIHBlciByZWdpb24gc2V0IMK3IHBlciBhbnRpYm9keTwvdGV4dD4KICA8dGV4dCBjbGFzcz0icyIgeD0iNTYiIHk9Ijk3MCI+ZXZlcnkgY29uZGl0aW9uIHZzIFJFRl9DT05ESVRJT04gwrcgc2l6ZSBmYWN0b3IgPSAxIC8gc3Bpa2VfZmFjdG9yPC90ZXh0PgogIDx0ZXh0IGNsYXNzPSJzIiB4PSI1NiIgeT0iOTg3Ij7igKAgc2hhcmVkIEhPUiBmYW1pbHkgwrcg4oChIGlucHV0IGRpZmZlcnMgYmV0d2VlbiBjb25kaXRpb25zPC90ZXh0PgogIDxyZWN0IGNsYXNzPSJvdXQiIHg9IjUwMCIgeT0iOTEwIiB3aWR0aD0iMzcwIiBoZWlnaHQ9Ijk1IiByeD0iNiIvPgogIDx0ZXh0IGNsYXNzPSJtIiB4PSI1MTQiIHk9IjkzOCI+ZGlmZi8mbHQ7c2V0Jmd0Oy8mbHQ7bm9ybSZndDsvJmx0O2FiJmd0O18mbHQ7VCZndDtfdnNfY29udHJvbF88L3RleHQ+CiAgPHRleHQgY2xhc3M9Im0iIHg9IjUxNCIgeT0iOTU2Ij4gICAge2FycmF5LGNsYXNzfS50c3YsIF9oZWF0bWFwLCBfZm9yZXN0PC90ZXh0PgogIDx0ZXh0IGNsYXNzPSJtIiB4PSI1MTQiIHk9Ijk3NiI+ZGlmZi8mbHQ7c2V0Jmd0Oy8mbHQ7bm9ybSZndDsvc3VtbWFyeS50c3Y8L3RleHQ+CgogIDwhLS0gYXJyb3dzIC0tPgogIDxwYXRoIGNsYXNzPSJsIiBkPSJNMjU1LDE1MCBWMTc4Ii8+CiAgPHBhdGggY2xhc3M9ImwiIGQ9Ik0yNTUsMjYwIFYyODgiLz4KICA8cGF0aCBjbGFzcz0ibCIgZD0iTTI1NSwzODUgVjQxMyIvPgogIDxwYXRoIGNsYXNzPSJsIiBkPSJNMjU1LDUxMCBWNTM4Ii8+CiAgPHBhdGggY2xhc3M9ImwiIGQ9Ik0yNTUsNjM1IFY2NjMiLz4KICA8cGF0aCBjbGFzcz0ibCIgZD0iTTI1NSw3NDUgVjc3MyIvPgogIDxwYXRoIGNsYXNzPSJsIiBkPSJNMjU1LDg4MCBWOTA4Ii8+CiAgPHBhdGggY2xhc3M9ImxkIiBkPSJNNDcwLDIyMCBINDk4Ii8+CiAgPHBhdGggY2xhc3M9ImxkIiBkPSJNNDcwLDMzNyBINDk4Ii8+CiAgPHBhdGggY2xhc3M9ImxkIiBkPSJNNDcwLDQ2MiBINDk4Ii8+CiAgPHBhdGggY2xhc3M9ImxkIiBkPSJNNDcwLDU4NyBINDk4Ii8+CiAgPHBhdGggY2xhc3M9ImxkIiBkPSJNNDcwLDcwNSBINDk4Ii8+CiAgPHBhdGggY2xhc3M9ImxkIiBkPSJNNDcwLDgyNyBINDk4Ii8+CiAgPHBhdGggY2xhc3M9ImxkIiBkPSJNNDcwLDk1NyBINDk4Ii8+CiAgPCEtLSBzY2FsZSBmYWN0b3JzIGZlZWQgYmlnd2lnIGFuZCBkaWZmIC0tPgogIDxwYXRoIGNsYXNzPSJsZCIgZD0iTTQwLDQ3MCBIMjIgVjk1NyBIMzgiLz4KICA8dGV4dCBjbGFzcz0icyIgeD0iMTQiIHk9Ijc0MCIgZmlsbD0iIzNCNkVBOCIgdHJhbnNmb3JtPSJyb3RhdGUoLTkwIDE0IDc0MCkiPnNjYWxlIGZhY3RvcnM8L3RleHQ+CgogIDx0ZXh0IGNsYXNzPSJzIiB4PSIzMCIgeT0iMTA0MCIgZmlsbD0iIzY2NiI+RXZlcnkgc3RlcCBza2lwcyBvdXRwdXRzIHRoYXQgZXhpc3QgKC0tZm9yY2UgcmVkb2VzIHRoZW0pLiAtLXRlc3Qgd3JpdGVzIHRvIHRlc3RfcnVuLy4gQWxsIGFuYWx5c2lzIHVzZXMgJmx0O25hbWUmZ3Q7LmFsbC5iYW0uPC90ZXh0PgogIDx0ZXh0IGNsYXNzPSJzIiB4PSIzMCIgeT0iMTA2MCIgZmlsbD0iIzY2NiI+LS1zcGlrZUlOIG5vbmUgKGRlZmF1bHQpOiBkZXB0aCBub3JtYWxpemF0aW9uIG9ubHkgKENQTSwgcmVhZENvdW50LCBsaWJyYXJ5IHNpemUpLiAtLXNwaWtlSU4gczIgYWRkcyBzcGlrZS1pbiBzY2FsaW5nLjwvdGV4dD4KPC9zdmc+Cg==" alt="pipeline" />
 <div class="figcaption">pipeline</div>
@@ -551,6 +555,12 @@ fraction and the target. <code>--subsample</code> can’t be combined with
 </div>
 <div id="reference-and-annotations-config.sh" class="section level2">
 <h2>Reference and annotations (config.sh)</h2>
+<p>The genome is chosen with <code>--genome chm13|rpe1</code> (or
+<code>GENOME</code> in config.sh; default <code>chm13</code>). Each
+genome sets its own <code>HS_INDEX</code>, <code>HOR_BED</code>,
+<code>CENSAT_BED</code>, <code>CENSAT_URL</code>, <code>CDR_BED</code>
+and <code>KMER_DB</code>; the defaults below are for <code>chm13</code>
+(<code>rpe1</code> uses no CenSat). For <code>rpe1</code> see <a href="#rpe1-genome---genome-rpe1">RPE1 genome</a>.</p>
 <table>
 <colgroup>
 <col width="50%" />
@@ -564,35 +574,39 @@ fraction and the target. <code>--subsample</code> can’t be combined with
 </thead>
 <tbody>
 <tr class="odd">
+<td><code>GENOME</code></td>
+<td><code>chm13</code> (<code>--genome</code> overrides)</td>
+</tr>
+<tr class="even">
 <td><code>HS_INDEX</code></td>
 <td><code>/home/ec2-user/Genomes/HumanT2Tv2_bowtie2/chm13v2.0/chm13v2.0</code></td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td><code>DM_INDEX</code></td>
 <td><code>/home/ec2-user/Genomes/BDGP6/BDGP6</code> (used only with
 <code>--spikeIN s2</code> or <code>kmetstat+s2</code>)</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td><code>KMETSTAT_BARCODES</code></td>
 <td>the 32 K-MetStat barcodes as <code>mark:barcode</code> (with
 <code>kmetstat</code>); check them against your panel lot</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td><code>KMETSTAT_TARGETS</code></td>
 <td>empty; <code>antibody=mark</code> for antibody names that aren’t a
 panel mark (with <code>kmetstat</code>)</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td><code>HOR_BED</code></td>
 <td><code>/home/ec2-user/data/BedFiles_T2T/T2T_HOR.bed</code> (active
 HOR arrays)</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td><code>CDR_BED</code></td>
 <td><code>/home/ec2-user/data/BedFiles_T2T/T2T_CDR_Modified.bed</code>
 (used with <code>--CHM13 1</code> or <code>--CDR 1</code>)</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td><code>CENSAT_BED</code></td>
 <td><code>/home/ec2-user/data/BedFiles_T2T/chm13v2.0_censat_v2.1.bed</code>
 (downloaded if missing)</td>
@@ -601,7 +615,7 @@ HOR arrays)</td>
 </table>
 <p>The HOR and CDR BEDs need chrom, start and end in columns 1–3, using
 the same chromosome names as <code>HS_INDEX</code>. The reference step
-warns if they don’t match.</p>
+warns if some don’t match, and stops if none do.</p>
 <p>How the region sets are combined:</p>
 <ul>
 <li><p>Intervals on one chromosome are merged into one unit per
@@ -1644,6 +1658,77 @@ not as that cell line’s own CDRs.</p>
 start-up.</p>
 </div>
 </div>
+<div id="rpe1-genome---genome-rpe1" class="section level2">
+<h2>RPE1 genome (<code>--genome rpe1</code>)</h2>
+<pre class="bash"><code>bash ChIP_T2T_pipeline/run_pipeline.sh --genome rpe1 --samplefile samples_RPE.tsv</code></pre>
+<p>Aligns to the diploid T2T-RPE1 bowtie2 index
+<code>/home/ec2-user/Genomes/T2T_RPE1/T2T_RPE1_whole_genome_diploid</code>
+(<code>HS_INDEX</code>), built from the NCBI assemblies GCA_050656345.1
+(haplotype 1) and GCA_050656315.1 (haplotype 2), so every chromosome is
+there twice, as two GenBank contigs (<code>CM…1</code>).</p>
+<p><strong>Haplotypes are merged per chromosome.</strong> Where the two
+copies are identical, a read aligns equally well to both. It gets MAPQ
+0–1 and lands on one copy at random. So:</p>
+<ul>
+<li>BAMs, bigWigs and domains keep the haplotype contigs. The
+coordinates stay correct, and each copy carries about half of the signal
+in its identical regions.</li>
+<li>The reference step writes <code>reference/contig_chrom.tsv</code>
+(contig → chromosome). It takes the “chromosome N” from each contig’s
+FASTA description, kept in the index
+(<code>CM…1 Homo sapiens isolate RPE-1 chromosome 1, …</code> →
+<code>chr1</code>). For other names:
+<ul>
+<li><code>CONTIG_MAP</code> names your own two-column map file (contig,
+chromosome).</li>
+<li>Otherwise <code>HAPLOTYPE_SUFFIX</code> is cut off the name
+(<code>chr1_MATERNAL</code> → <code>chr1</code>).</li>
+</ul></li>
+<li>In the regions step both copies form <strong>one unit</strong>,
+e.g. <code>chr1|active_hor(S1C1/5/19H1L)</code>, with the pieces of both
+haplotypes. Tables, boxplots and DESeq2 therefore have one row per
+chromosome, as with CHM13. The deepTools heatmaps draw both copies, next
+to each other.</li>
+<li>The input spike-in ratio counts all human fragments, not those with
+MAPQ ≥ <code>MIN_MAPQ</code>. On a diploid genome most fragments in
+identical regions have MAPQ 0–1. <code>fragments_unique</code> /
+<code>pct_unique</code> in the QC table are therefore much lower than on
+CHM13, and say little.</li>
+<li>Domain calling uses the contigs of chr1–22 and X (both copies).</li>
+</ul>
+<p><strong>Annotations: active HOR only, no CenSat.</strong> No CenSat
+annotation exists for RPE1v1.1, so with <code>--genome rpe1</code> the
+regions are the active HOR array of each chromosome (both copies),
+e.g. <code>chr1|active_hor(S1C1/5/19H1L)</code>. There are no inactive
+HOR, HSat, bSat or other satellite units, and the heatmaps have only the
+Active HOR group. <code>CENSAT_BED</code> is not used. With
+<code>--genome chm13</code> nothing changes.</p>
+<p><code>HOR_BED</code> for RPE1 is made once with the script in this
+pipeline:</p>
+<pre class="bash"><code>bash ChIP_T2T_pipeline/scripts/make_rpe1_hor_bed.sh   # -&gt; /home/ec2-user/Genomes/T2T_RPE1/RPE1v1.1_active_HOR.CM.bed</code></pre>
+<p>The script works in three steps:</p>
+<ol style="list-style-type: decimal">
+<li>It downloads the authors’ live-HOR annotation (HumAS-HMMER, both
+haplotypes), from <a href="https://github.com/GiuntaLab/RPE1">GiuntaLab/RPE1</a>,
+<code>RPE1v1.1_FunctionalGenomics/Figure_2/data/stv_processed_with_mer_colors.tsv</code>.</li>
+<li>It renames the contigs from the study names (<code>chr1_hap1</code>)
+to the GenBank accessions of the index (<code>CM116096.1</code>). The
+renaming uses the UCSC alias tables of GCA_050656345.1 (hap1) and
+GCA_050656315.1 (hap2).</li>
+<li>It merges HOR monomers less than 50 kb apart into arrays: 62
+intervals on 46 contigs. Column 4 holds the HOR family, i.e. the family
+covering the most bp of that array.</li>
+</ol>
+<p>In other <code>HOR_BED</code> files, column 4 is optional. Without
+it, the unit is named <code>active_hor</code> with no family.</p>
+<p><strong>Not for RPE1:</strong> <code>--CHM13 1</code> (stops with an
+error). <code>--CDR 1</code> only works with an RPE1
+<code>CDR_BED</code>.</p>
+<p><strong>One output folder holds one genome.</strong> The reference
+step writes <code>reference/genome.txt</code>. The pipeline refuses to
+run another genome in that folder, so CHM13 and RPE1 BAMs never mix.
+Folders from before this option count as <code>chm13</code>.</p>
+</div>
 <div id="requirements" class="section level2">
 <h2>Requirements</h2>
 <table>
@@ -1702,6 +1787,15 @@ of several antibodies cut to its samples and the shared figures in
 <code>by_antibody/all_antibodies/</code>. See <a href="#results-per-antibody-by_antibody">Results per antibody</a>. New
 option <code>--split 0|1</code> and settings <code>SPLIT</code> and
 <code>SPLIT_DIR</code>.</li>
+<li>New option <code>--genome chm13|rpe1</code> (setting
+<code>GENOME</code>, default <code>chm13</code>): align to the diploid
+T2T-RPE1 genome instead of CHM13. The two haplotype copies of each
+chromosome are merged into one unit in the regions, so tables, boxplots
+and DESeq2 have one row per chromosome. RPE1 has no CenSat, so its
+regions are the active HOR arrays only; its <code>HOR_BED</code> is made
+with <code>scripts/make_rpe1_hor_bed.sh</code>. One output folder holds
+one genome. See <a href="#rpe1-genome---genome-rpe1">RPE1 genome</a>.
+CHM13 runs are unchanged.</li>
 </ul>
 </div>
 <div id="v1.2" class="section level3">

@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # =============================================================================
-# run_pipeline.sh - K562 ChIP-seq on T2T-CHM13v2.0, centromere-aware
+# run_pipeline.sh - K562 ChIP-seq on T2T-CHM13v2.0 (or diploid T2T-RPE1), centromere-aware
 #
-#   reference   checks the premade bowtie2 indexes (CHM13v2.0, BDGP6) and region BEDs
+#   reference   checks the premade bowtie2 indexes (CHM13v2.0 or RPE1, BDGP6) and region BEDs
 #   preprocess  [seqtk] -> cutadapt -> bowtie2 -> markdup -> analysis BAM (all MAPQ), spike-in
 #   qc          QC table, scale factors, QC figure
 #   bigwig      CPM, spike-in and log2(ChIP/input) bigWigs
@@ -17,7 +17,7 @@
 # Usage:
 #   cd <project>            # the folder that holds samples.tsv and FastqFiles/
 #   bash /path/to/ChIP_T2T_pipeline/run_pipeline.sh [-c config.sh] [--samplefile FILE]
-#        [--spikeIN none|s2|kmetstat|kmetstat+s2] [--CHM13 0|1] [--CDR 0|1]
+#        [--genome chm13|rpe1] [--spikeIN none|s2|kmetstat|kmetstat+s2] [--CHM13 0|1] [--CDR 0|1]
 #        [--domains 0|1] [--split 0|1] [--steps qc,bigwig] [--from bigwig] [--force] [--test | --subsample X]
 #
 #   Project layout (everything is relative to the folder the pipeline is run from):
@@ -29,6 +29,10 @@
 #   --samplefile FILE   sample sheet to use (a relative path starts in the project
 #                       folder); default SAMPLE_SHEET, looked for in the project folder,
 #                       next to the config, then in the pipeline folder
+#   --genome NAME       chm13 (default): T2T-CHM13v2.0. rpe1: diploid T2T-RPE1
+#                       (HS_INDEX, HOR_BED, CENSAT_BED per genome in config.sh); the two
+#                       haplotype copies of each chromosome are merged into one unit.
+#                       One output folder holds one genome.
 #   --spikeIN TYPE      none (default): depth (CPM / readCount) normalization only
 #                       s2: Drosophila S2 spike-in - reads not aligning to human are
 #                       aligned to DM_INDEX and spike-in normalization is added
@@ -68,15 +72,16 @@ PIPELINE_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 PROJECT_DIR="$(pwd)"               # where the pipeline is run: samples.tsv, FastqFiles/, outputs
 ALL_STEPS=(reference preprocess qc bigwig regions plots diff domains split)
 
-usage() { sed -n '3,62p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'; exit "${1:-0}"; }
+usage() { sed -n '3,67p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'; exit "${1:-0}"; }
 
 CONFIG="$PIPELINE_DIR/config.sh"; STEPS=""; FROM=""; FORCE_ARG=0; DRY=0; TEST=0; SPIKE_ARG=""; CHM13_ARG=""; CDR_ARG=""
-SAMPLEFILE_ARG=""; SUBSAMPLE_ARG=""; DOMAINS_ARG=""; SPLIT_ARG=""
+SAMPLEFILE_ARG=""; SUBSAMPLE_ARG=""; DOMAINS_ARG=""; SPLIT_ARG=""; GENOME_ARG=""
 while (( $# )); do
     case "$1" in
         -c|--config) CONFIG="$2"; shift ;;
         --samplefile|--sampleFile) SAMPLEFILE_ARG="$2"; shift ;;
         --subsample) SUBSAMPLE_ARG="$2"; shift ;;
+        --genome)    GENOME_ARG="$2"; shift ;;
         --spikeIN|--spikein) SPIKE_ARG="$2"; shift ;;
         --CHM13|--chm13) CHM13_ARG="$2"; shift ;;
         --CDR|--cdr) CDR_ARG="$2"; shift ;;
@@ -95,8 +100,16 @@ done
 
 [[ -f "$CONFIG" ]] || { echo "config not found: $CONFIG" >&2; exit 1; }
 CONFIG="$(cd "$(dirname "$CONFIG")" && pwd)/$(basename "$CONFIG")"
+# --genome beats GENOME in the config; set before the config, which picks its defaults by it
+[[ -n "$GENOME_ARG" ]] && GENOME="$GENOME_ARG"
 # shellcheck disable=SC1090
 source <(tr -d '\r' < "$CONFIG")
+GENOME="${GENOME:-chm13}"; GENOME="${GENOME,,}"
+case "$GENOME" in
+    chm13|rpe1) ;;
+    *) echo "unknown --genome '$GENOME' (use chm13 or rpe1)" >&2; exit 1 ;;
+esac
+DIPLOID="${DIPLOID:-0}"; HAPLOTYPE_SUFFIX="${HAPLOTYPE_SUFFIX-}"   # configs from before --genome
 cd "$PROJECT_DIR"                  # relative paths (sheet, FastqFiles, outputs) start here
 (( FORCE_ARG )) && FORCE=1
 (( TEST )) && OUTDIR="${OUTDIR%/}/test_run"   # test runs never mix with real results
@@ -159,6 +172,9 @@ CHM13="${CHM13:-0}"
 CDR="${CDR:-0}"
 [[ "$CDR" == 0 || "$CDR" == 1 ]] || { echo "unknown --CDR '$CDR' (use 0 or 1)" >&2; exit 1; }
 USE_CDR=0; [[ "$CHM13" == 1 || "$CDR" == 1 ]] && USE_CDR=1
+if [[ "$CHM13" == 1 && "$GENOME" != chm13 ]]; then
+    echo "--CHM13 1 is for CHM13 cells aligned to --genome chm13 (genome is $GENOME)" >&2; exit 1
+fi
 # Domain calling: --domains beats DOMAINS in the config
 DOMAINS="${DOMAINS_ARG:-${DOMAINS:-0}}"
 [[ "$DOMAINS" == 0 || "$DOMAINS" == 1 ]] || { echo "unknown --domains '$DOMAINS' (use 0 or 1)" >&2; exit 1; }
@@ -174,6 +190,16 @@ for f in "$PIPELINE_DIR"/steps/*.sh; do
     # shellcheck disable=SC1090
     source <(tr -d '\r' < "$f")
 done
+
+# One output folder holds one genome: BAMs, bigWigs and regions of two genomes must not mix.
+# A folder from before --genome (contig list, no genome.txt) was made with chm13.
+old_genome=""
+if [[ -s "$GENOME_FILE" ]]; then old_genome="$(cat "$GENOME_FILE")"
+elif [[ -s "$HS_CONTIGS_FILE" ]]; then old_genome=chm13; fi
+if [[ -n "$old_genome" && "$old_genome" != "$GENOME" ]]; then
+    echo "ERROR: $OUTDIR was made with --genome $old_genome, not $GENOME - use another project folder (or OUTDIR) for $GENOME" >&2
+    exit 1
+fi
 
 # ---- which steps --------------------------------------------------------------
 # domains runs only when asked for: --domains 1 (or DOMAINS=1), --steps ...domains, --from domains
@@ -207,6 +233,7 @@ CODE_ID="$(cat "$PIPELINE_DIR"/run_pipeline.sh "$PIPELINE_DIR"/lib/*.sh "$PIPELI
 log "Pipeline code: $PIPELINE_DIR (code id $CODE_ID)"
 log "Project: $PROJECT_DIR | FASTQs: $FASTQ_DIR | output: $OUTDIR"
 log "Sample sheet: $SAMPLE_SHEET"
+log "Genome: $GENOME | human index: $HS_INDEX$([[ "$DIPLOID" == 1 ]] && echo ' | diploid: haplotypes merged per chromosome in the regions')"
 log "Config: $CONFIG | threads: $THREADS | spike-in: $SPIKEIN | CHM13: $CHM13 | CDR: $USE_CDR | read sets: $READ_SETS"
 if [[ "$CHM13" == 1 ]]; then
     log "CHM13 sample: extra 'kmer' read set (single-copy ${KMER_K}-mers, $KMER_DB) and CDR analysis"

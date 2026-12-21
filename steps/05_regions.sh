@@ -24,9 +24,18 @@ else
     HEATMAP_GROUPS=(Active_HOR Inactive_HOR HSat Other_satellite)
     REGION_SETS=(active_hor censat)
 fi
+# --genome rpe1 has no CenSat: the active HOR arrays (and CDR) only
+NO_CENSAT=0
+if [[ "${GENOME:-chm13}" == rpe1 ]]; then
+    NO_CENSAT=1
+    REGION_SETS=(active_hor); HEATMAP_GROUPS=(Active_HOR)
+    if [[ "${USE_CDR:-0}" == 1 ]]; then REGION_SETS=(active_hor CDR); HEATMAP_GROUPS=(CDR Active_HOR); fi
+fi
 REGIONS_DIR="$OUTDIR/regions"
 REGIONS_MODE="$REGIONS_DIR/.chm13_mode"   # settings the regions were built with:
 REGIONS_KEY="CDR=$USE_CDR hsat4/5 split, kept at any size: ${KEEP_CLASSES:-none}"   # other text there = rebuild
+[[ "${DIPLOID:-0}" == 1 ]] && REGIONS_KEY="$REGIONS_KEY, genome $GENOME, haplotypes merged"
+[[ "$NO_CENSAT" == 1 ]] && REGIONS_KEY="$REGIONS_KEY, no CenSat"
 UNITS="$REGIONS_DIR/censat_units.tsv"
 PIECES="$REGIONS_DIR/censat_pieces.tsv"
 PIECES_BED="$REGIONS_DIR/censat_pieces.bed"
@@ -40,14 +49,18 @@ set_pieces() { echo "$REGIONS_DIR/pieces_$1.tsv"; }
 #   every other class           -> class only
 # Writes units (with header) and pieces (unsorted) for every unit >= MIN_ARRAY_BP, and
 # of any size for KEEP_CLASSES.
+# Diploid genome (cmap = contig -> chromosome): the unit is named and counted by the
+# chromosome, so both haplotype copies are one unit; the pieces keep their own contig.
 parse_censat() {   # parse_censat <units out> <pieces out>
-    awk -F'\t' -v OFS='\t' -v keep="$(join_by , "${HS_CONTIGS[@]}")" \
+    awk -F'\t' -v OFS='\t' -v keep="$(join_by , "${HS_CONTIGS[@]}")" -v cmap="$(contig_map_arg)" \
         -v excl="$EXCLUDE_CLASSES" -v minbp="$MIN_ARRAY_BP" -v keepcls="$KEEP_CLASSES" -v units="$1" -v pieces="$2" '
         BEGIN { n = split(keep, k, ","); for (i = 1; i <= n; i++) ok[k[i]] = 1
                 n = split(excl, e, " "); for (i = 1; i <= n; i++) ex[e[i]] = 1
-                n = split(keepcls, e, " "); for (i = 1; i <= n; i++) small_ok[e[i]] = 1 }
+                n = split(keepcls, e, " "); for (i = 1; i <= n; i++) small_ok[e[i]] = 1
+                if (cmap != "") while ((getline l < cmap) > 0) { split(l, f, "\t"); mc[f[1]] = f[2] } }
         /^(track|browser|#)/ || NF < 4 || !($1 in ok) { next }
         {
+            uc = ($1 in mc) ? mc[$1] : $1   # chromosome of the unit
             cls = $4; sub(/_[0-9XYM]+_[0-9]+(\(.*)?$/, "", cls)
             det = ""
             if (match($4, /\(.*\)$/)) det = substr($4, RSTART + 1, RLENGTH - 2)
@@ -56,7 +69,7 @@ parse_censat() {   # parse_censat <units out> <pieces out>
             if (cls == "hor" && det ~ /H[0-9]+L(,|$)/) {
                 # Boundary pieces list several HORs (e.g. S1C16H1L,S1C1/5/19H1L):
                 # keep the live HOR whose chromosome list includes this chromosome.
-                chr = $1; sub(/^chr/, "", chr)
+                chr = uc; sub(/^chr/, "", chr)
                 nt = split(det, tok, ","); live = ""; found = 0
                 for (i = 1; i <= nt && !found; i++) {
                     if (tok[i] !~ /H[0-9]+L$/) continue
@@ -72,8 +85,8 @@ parse_censat() {   # parse_censat <units out> <pieces out>
             } else {
                 name = cls
             }
-            id = $1 "|" name
-            if (!(id in bp)) { order[++u] = id; uchr[id] = $1; ucls[id] = cls; uname[id] = name }
+            id = uc "|" name
+            if (!(id in bp)) { order[++u] = id; uchr[id] = uc; ucls[id] = cls; uname[id] = name }
             bp[id] += $3 - $2; np[id]++
             piece[++p] = $1 OFS $2 OFS $3 OFS id
         }
@@ -90,17 +103,19 @@ parse_censat() {   # parse_censat <units out> <pieces out>
 parse_bed_set() {   # parse_bed_set <bed> <class> <live-HOR map> <units out (append)> <pieces out>
     tr -d '\r' < "$1" | awk -F'\t' '!/^(track|browser|#)/ && NF >= 3' | sort -k1,1V -k2,2n \
       | awk -F'\t' -v OFS='\t' -v cls="$2" -v map="$3" -v units="$4" -v pieces="$5" \
-            -v keep="$(join_by , "${HS_CONTIGS[@]}")" '
-        function flush(   fam, id) {
+            -v keep="$(join_by , "${HS_CONTIGS[@]}")" -v cmap="$(contig_map_arg)" '
+        function flush(   fam, id, uc) {
             if (pc == "") return
-            fam = (pc in live) ? live[pc] : ""
-            id = pc "|" cls fam
-            if (!(id in bp)) { order[++u] = id; uchr[id] = pc; uname[id] = cls fam }
+            uc = (pc in mc) ? mc[pc] : pc   # chromosome of the unit (diploid: both copies)
+            fam = (uc in live) ? live[uc] : ""
+            id = uc "|" cls fam
+            if (!(id in bp)) { order[++u] = id; uchr[id] = uc; uname[id] = cls fam }
             bp[id] += pe - ps; np[id]++
             print pc, ps, pe, id > pieces
         }
         BEGIN { n = split(keep, k, ","); for (i = 1; i <= n; i++) ok[k[i]] = 1
-                while ((getline l < map) > 0) { split(l, f, "\t"); live[f[1]] = f[2] } }
+                while ((getline l < map) > 0) { split(l, f, "\t"); live[f[1]] = f[2] }
+                if (cmap != "") while ((getline l < cmap) > 0) { split(l, f, "\t"); mc[f[1]] = f[2] } }
         !($1 in ok) { next }
         { s = $2 + 0; e = $3 + 0
           if ($1 == pc && s <= pe) { if (e > pe) pe = e; next }
@@ -113,10 +128,13 @@ parse_bed_set() {   # parse_bed_set <bed> <class> <live-HOR map> <units out (app
 
 step_regions() {
     load_contigs
+    [[ "$DIPLOID" != 1 || -s "$CONTIG_CHROM_FILE" ]] || die "$CONTIG_CHROM_FILE missing - run the reference step first"
     mkdir -p "$REGIONS_DIR/heatmap"
+    [[ -n "$HOR_BED" ]] || die "HOR_BED is not set for --genome $GENOME - set it in config.sh"
     [[ -s "$HOR_BED" ]] || die "active HOR BED not found: $HOR_BED"
-    [[ "$USE_CDR" != 1 || -s "$CDR_BED" ]] || die "CDR BED not found: $CDR_BED"
-    if [[ ! -s "$CENSAT_BED" ]]; then
+    [[ "$USE_CDR" != 1 || -s "$CDR_BED" ]] || die "CDR BED not found: ${CDR_BED:-(CDR_BED not set)}"
+    if [[ "$NO_CENSAT" == 0 && ! -s "$CENSAT_BED" ]]; then
+        [[ -n "$CENSAT_URL" ]] || die "CenSat BED not found: $CENSAT_BED (no CENSAT_URL to download it from)"
         log "Downloading CenSat annotation to $CENSAT_BED"
         mkdir -p "$(dirname "$CENSAT_BED")"
         curl -fsL "$CENSAT_URL" -o "$CENSAT_BED.tmp" && mv "$CENSAT_BED.tmp" "$CENSAT_BED" \
@@ -137,11 +155,22 @@ step_regions() {
     need "$UNITS" || need "$REGIONS_DIR/heatmap/Active_HOR.bed" || { log "Regions exist, skipping"; return 0; }
 
     local tmp="$REGIONS_DIR/.tmp"; mkdir -p "$tmp"
-    parse_censat "$tmp/units.tsv" "$tmp/pieces.tsv"
-
-    # chromosome -> "(<live HOR>)" for naming the HOR_BED / CDR_BED units
-    awk -F'\t' -v OFS='\t' '$3 == "active_hor" { n = $4; sub(/^active_hor/, "", n); print $2, n }' \
-        "$tmp/units.tsv" > "$tmp/live_hor.tsv"
+    if [[ "$NO_CENSAT" == 0 ]]; then
+        parse_censat "$tmp/units.tsv" "$tmp/pieces.tsv"
+        # chromosome -> "(<live HOR>)" for naming the HOR_BED / CDR_BED units
+        awk -F'\t' -v OFS='\t' '$3 == "active_hor" { n = $4; sub(/^active_hor/, "", n); print $2, n }' \
+            "$tmp/units.tsv" > "$tmp/live_hor.tsv"
+    else
+        # rpe1, no CenSat: no other satellite units; the HOR family comes from column 4 of HOR_BED
+        # (per chromosome the family covering the most bp, e.g. S1C1/5/19H1L), if it has one
+        printf 'unit\tchrom\tclass\tname\tbp\tn_pieces\n' > "$tmp/units.tsv"; : > "$tmp/pieces.tsv"
+        tr -d '\r' < "$HOR_BED" | awk -F'\t' -v OFS='\t' -v cmap="$(contig_map_arg)" '
+            BEGIN { if (cmap != "") while ((getline l < cmap) > 0) { split(l, f, "\t"); mc[f[1]] = f[2] } }
+            !/^(track|browser|#)/ && NF >= 4 && $4 ~ /H[0-9]+L$/ {
+                c = ($1 in mc) ? mc[$1] : $1; bp[c, $4] += $3 - $2
+                if (bp[c, $4] > best[c]) { best[c] = bp[c, $4]; fam[c] = $4 } }
+            END { for (c in fam) print c, "(" fam[c] ")" }' > "$tmp/live_hor.tsv"
+    fi
 
     # CenSat without its own active_hor (HOR_BED replaces it)
     awk -F'\t' 'NR == 1 || $3 != "active_hor"' "$tmp/units.tsv" > "$UNITS"
@@ -157,6 +186,7 @@ step_regions() {
         sort -k1,1V -k2,2n "$tmp/cdr.tsv" > "$(set_pieces CDR)"
     fi
     rm -rf "$tmp"
+    (( $(wc -l < "$UNITS") > 1 )) || die "no CenSat / HOR units on the contigs of $HS_INDEX - do the BED chromosome names match the index?"
 
     local s
     for s in "${REGION_SETS[@]}"; do cat "$(set_pieces "$s")"; done | sort -k1,1V -k2,2n > "$PIECES"
@@ -181,6 +211,14 @@ step_regions() {
             print $1, $2, $3, $4 > (dir "/" g ".bed")
         }' "$(set_pieces censat)"
 
+    # Diploid genome: heatmap rows (BED order) by chromosome, both haplotype copies together
+    if [[ "$DIPLOID" == 1 ]]; then
+        local hb
+        for hb in "$REGIONS_DIR"/heatmap/*.bed; do
+            awk -F'\t' -v OFS='\t' '{ c = $4; sub(/[|].*/, "", c); print $0, c }' "$hb" \
+                | sort -t $'\t' -k5,5V -k1,1V -k2,2n | cut -f1-4 > "$hb.tmp" && mv "$hb.tmp" "$hb"
+        done
+    fi
     echo "$REGIONS_KEY" > "$REGIONS_MODE"
     log "Units: $(($(wc -l < "$UNITS") - 1)) ($(awk -F'\t' '$3 == "active_hor"' "$UNITS" | wc -l) active HOR, $(awk -F'\t' '$3 == "CDR"' "$UNITS" | wc -l) CDR, rest CenSat; excluded: ${EXCLUDE_CLASSES:-none})"
     local g

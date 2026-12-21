@@ -9,6 +9,8 @@ satellite feature, e.g. `chr3|active_hor(S01/1C3H1L)` or `chr9|hsat3`.
 
 With `--CHM13 1` (CHM13 cells) the pipeline adds the CDRs and a positional
 single-copy k-mer analysis; see [CHM13 samples](#chm13-samples---chm13-1).
+With `--genome rpe1` it aligns to the diploid T2T-RPE1 genome instead; see
+[RPE1 genome](#rpe1-genome---genome-rpe1).
 
 ![pipeline](pipeline_overview.svg)
 
@@ -105,8 +107,14 @@ That folder is not cleared, so a rerun continues where it stopped, and
 
 ## Reference and annotations (config.sh)
 
+The genome is chosen with `--genome chm13|rpe1` (or `GENOME` in config.sh; default `chm13`).
+Each genome sets its own `HS_INDEX`, `HOR_BED`, `CENSAT_BED`, `CENSAT_URL`, `CDR_BED` and
+`KMER_DB`; the defaults below are for `chm13` (`rpe1` uses no CenSat). For `rpe1` see
+[RPE1 genome](#rpe1-genome---genome-rpe1).
+
 | setting | default |
 |---|---|
+| `GENOME` | `chm13` (`--genome` overrides) |
 | `HS_INDEX` | `/home/ec2-user/Genomes/HumanT2Tv2_bowtie2/chm13v2.0/chm13v2.0` |
 | `DM_INDEX` | `/home/ec2-user/Genomes/BDGP6/BDGP6` (used only with `--spikeIN s2` or `kmetstat+s2`) |
 | `KMETSTAT_BARCODES` | the 32 K-MetStat barcodes as `mark:barcode` (with `kmetstat`); check them against your panel lot |
@@ -116,7 +124,8 @@ That folder is not cleared, so a rerun continues where it stopped, and
 | `CENSAT_BED` | `/home/ec2-user/data/BedFiles_T2T/chm13v2.0_censat_v2.1.bed` (downloaded if missing) |
 
 The HOR and CDR BEDs need chrom, start and end in columns 1–3, using the same
-chromosome names as `HS_INDEX`. The reference step warns if they don't match.
+chromosome names as `HS_INDEX`. The reference step warns if some don't match, and stops
+if none do.
 
 How the region sets are combined:
 
@@ -703,6 +712,69 @@ adds the same CDR analysis on its own (without the k-mer read set). Read it as
 Extra requirements: `meryl` and `meryl-lookup` (meryl ≥ 1.3) in `CONDA_ENV`,
 which the pipeline checks at start-up.
 
+## RPE1 genome (`--genome rpe1`)
+
+```bash
+bash ChIP_T2T_pipeline/run_pipeline.sh --genome rpe1 --samplefile samples_RPE.tsv
+```
+
+Aligns to the diploid T2T-RPE1 bowtie2 index
+`/home/ec2-user/Genomes/T2T_RPE1/T2T_RPE1_whole_genome_diploid` (`HS_INDEX`), built from
+the NCBI assemblies GCA_050656345.1 (haplotype 1) and GCA_050656315.1 (haplotype 2), so
+every chromosome is there twice, as two GenBank contigs (`CM…1`).
+
+**Haplotypes are merged per chromosome.** Where the two copies are identical, a read
+aligns equally well to both. It gets MAPQ 0–1 and lands on one copy at random. So:
+
+- BAMs, bigWigs and domains keep the haplotype contigs. The coordinates stay correct, and
+  each copy carries about half of the signal in its identical regions.
+- The reference step writes `reference/contig_chrom.tsv` (contig → chromosome). It takes
+  the "chromosome N" from each contig's FASTA description, kept in the index
+  (`CM…1 Homo sapiens isolate RPE-1 chromosome 1, …` → `chr1`). For other names:
+  - `CONTIG_MAP` names your own two-column map file (contig, chromosome).
+  - Otherwise `HAPLOTYPE_SUFFIX` is cut off the name (`chr1_MATERNAL` → `chr1`).
+- In the regions step both copies form **one unit**, e.g. `chr1|active_hor(S1C1/5/19H1L)`,
+  with the pieces of both haplotypes. Tables, boxplots and DESeq2 therefore have one row per
+  chromosome, as with CHM13. The deepTools heatmaps draw both copies, next to each other.
+- The input spike-in ratio counts all human fragments, not those with MAPQ ≥ `MIN_MAPQ`.
+  On a diploid genome most fragments in identical regions have MAPQ 0–1.
+  `fragments_unique` / `pct_unique` in the QC table are therefore much lower than on CHM13,
+  and say little.
+- Domain calling uses the contigs of chr1–22 and X (both copies).
+
+**Annotations: active HOR only, no CenSat.** No CenSat annotation exists for RPE1v1.1, so
+with `--genome rpe1` the regions are the active HOR array of each chromosome (both copies),
+e.g. `chr1|active_hor(S1C1/5/19H1L)`. There are no inactive HOR, HSat, bSat or other
+satellite units, and the heatmaps have only the Active HOR group. `CENSAT_BED` is not used.
+With `--genome chm13` nothing changes.
+
+`HOR_BED` for RPE1 is made once with the script in this pipeline:
+
+```bash
+bash ChIP_T2T_pipeline/scripts/make_rpe1_hor_bed.sh   # -> /home/ec2-user/Genomes/T2T_RPE1/RPE1v1.1_active_HOR.CM.bed
+```
+
+The script works in three steps:
+
+1. It downloads the authors' live-HOR annotation (HumAS-HMMER, both haplotypes), from
+   [GiuntaLab/RPE1](https://github.com/GiuntaLab/RPE1),
+   `RPE1v1.1_FunctionalGenomics/Figure_2/data/stv_processed_with_mer_colors.tsv`.
+2. It renames the contigs from the study names (`chr1_hap1`) to the GenBank accessions of
+   the index (`CM116096.1`). The renaming uses the UCSC alias tables of GCA_050656345.1
+   (hap1) and GCA_050656315.1 (hap2).
+3. It merges HOR monomers less than 50 kb apart into arrays: 62 intervals on 46 contigs.
+   Column 4 holds the HOR family, i.e. the family covering the most bp of that array.
+
+In other `HOR_BED` files, column 4 is optional. Without it, the unit is named
+`active_hor` with no family.
+
+**Not for RPE1:** `--CHM13 1` (stops with an error). `--CDR 1` only works with an RPE1
+`CDR_BED`.
+
+**One output folder holds one genome.** The reference step writes `reference/genome.txt`.
+The pipeline refuses to run another genome in that folder, so CHM13 and RPE1 BAMs never
+mix. Folders from before this option count as `chm13`.
+
 ## Requirements
 
 | env | tools |
@@ -722,6 +794,12 @@ which the pipeline checks at start-up.
   several antibodies cut to its samples and the shared figures in `by_antibody/all_antibodies/`.
   See [Results per antibody](#results-per-antibody-by_antibody). New option `--split 0|1` and
   settings `SPLIT` and `SPLIT_DIR`.
+- New option `--genome chm13|rpe1` (setting `GENOME`, default `chm13`): align to the diploid
+  T2T-RPE1 genome instead of CHM13. The two haplotype copies of each chromosome are merged
+  into one unit in the regions, so tables, boxplots and DESeq2 have one row per chromosome.
+  RPE1 has no CenSat, so its regions are the active HOR arrays only; its `HOR_BED` is made with
+  `scripts/make_rpe1_hor_bed.sh`. One output folder holds one genome. See
+  [RPE1 genome](#rpe1-genome---genome-rpe1). CHM13 runs are unchanged.
 
 ### v1.2
 

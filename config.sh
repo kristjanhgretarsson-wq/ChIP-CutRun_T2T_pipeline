@@ -31,8 +31,52 @@ REF_CONDITION="${REF_CONDITION:-control}"
 TEST_READS="${TEST_READS:-100000}"        # read pairs kept per sample
 TEST_SEED=11                              # seqtk seed (--test, --subsample); same for R1 and R2 keeps mates paired
 
-# ---- Reference (premade bowtie2 indexes) ------------------------------------
-HS_INDEX="${HS_INDEX:-/home/ec2-user/Genomes/HumanT2Tv2_bowtie2/chm13v2.0/chm13v2.0}"
+# ---- Genome and reference (premade bowtie2 indexes) --------------------------
+# chm13 (default): T2T-CHM13v2.0, haploid.
+# rpe1: T2T-RPE1, diploid - a maternal and a paternal copy of every chromosome. Reads in
+#   regions where both copies are identical align equally well to both (MAPQ 0-1, one copy
+#   at random), so the two copies are merged per chromosome: every CenSat / HOR unit is
+#   "chr1|..." with the pieces of both haplotypes in it (tables, boxplots, DESeq2).
+#   BAMs, bigWigs and domains keep the haplotype contigs.
+# Each genome sets its own defaults for the index and the annotation BEDs; any of them can
+# still be set in the environment. The command-line option --genome chm13|rpe1 overrides this.
+# One output folder holds one genome: the pipeline refuses to mix them.
+GENOME="${GENOME:-chm13}"; GENOME="${GENOME,,}"
+case "$GENOME" in
+    rpe1)
+        HS_INDEX="${HS_INDEX:-/home/ec2-user/Genomes/T2T_RPE1/T2T_RPE1_whole_genome_diploid}"
+        # Annotations on RPE1 coordinates, with the chromosome names of HS_INDEX (no defaults yet)
+        # HOR_BED: active HOR arrays (required); column 4 = HOR family, e.g. S1C1/5/19H1L.
+        # Make it once with: bash ChIP_T2T_pipeline/scripts/make_rpe1_hor_bed.sh
+        HOR_BED="${HOR_BED:-/home/ec2-user/Genomes/T2T_RPE1/RPE1v1.1_active_HOR.CM.bed}"
+        # No CenSat for rpe1 (none exists for RPE1v1.1): the regions are the active HOR arrays
+        # only (no inactive HOR, HSat, bSat, ...), with the HOR family from column 4 of HOR_BED
+        CENSAT_BED=""; CENSAT_URL=""
+        CDR_BED="${CDR_BED:-}"            # only with --CDR 1
+        KMER_DB="${KMER_DB:-}"            # --CHM13 1 is for CHM13 cells on chm13 only
+        # Built from the NCBI assemblies GCA_050656345.1 (hap1) + GCA_050656315.1 (hap2), so
+        # the contigs are GenBank accessions ("CM...1 Homo sapiens isolate RPE-1 chromosome 1,
+        # ..."). The two copies are merged by the "chromosome <N>" of each contig's FASTA
+        # description (reference/contig_chrom.tsv: contig -> chr<N>), written by the reference step.
+        DIPLOID=1
+        # Optional: your own contig -> chromosome map instead (two columns, tab or space:
+        # CM...1  chr1), e.g. the MAP_FILE of an earlier RPE1 alignment script
+        CONTIG_MAP="${CONTIG_MAP:-}"
+        # Contigs without such a description: cut this suffix (regex) off the name instead,
+        # e.g. chr1_MATERNAL / chr1_PATERNAL -> chr1. Contigs matching neither stay as they are.
+        HAPLOTYPE_SUFFIX="${HAPLOTYPE_SUFFIX-_(MATERNAL|PATERNAL|maternal|paternal|MAT|PAT|mat|pat|hap[12]|haplotype[12]|h[12])}"
+        ;;
+    *)  # chm13 (other names are refused by run_pipeline.sh)
+        HS_INDEX="${HS_INDEX:-/home/ec2-user/Genomes/HumanT2Tv2_bowtie2/chm13v2.0/chm13v2.0}"
+        HOR_BED="${HOR_BED:-/home/ec2-user/data/BedFiles_T2T/T2T_HOR.bed}"
+        CENSAT_BED="${CENSAT_BED:-/home/ec2-user/data/BedFiles_T2T/chm13v2.0_censat_v2.1.bed}"
+        CENSAT_URL="${CENSAT_URL:-https://s3-us-west-2.amazonaws.com/human-pangenomics/T2T/CHM13/assemblies/annotation/chm13v2.0_censat_v2.1.bed}"
+        CDR_BED="${CDR_BED:-/home/ec2-user/data/BedFiles_T2T/T2T_CDR_Modified.bed}"
+        KMER_DB="${KMER_DB:-/home/ec2-user/Genomes/HumanT2Tv2_bowtie2/chm13v2.0/chm13v2.0.k51.single.meryl}"
+        DIPLOID=0
+        HAPLOTYPE_SUFFIX="${HAPLOTYPE_SUFFIX-}"
+        ;;
+esac
 DROP_CHRY="${DROP_CHRY:-1}"               # 1 = leave chrY out of all read sets (K562 is female)
 
 # ---- Spike-in ---------------------------------------------------------------
@@ -85,22 +129,22 @@ MIN_KMETSTAT_READS=1000                   # warn below this many target barcode 
 CHM13="${CHM13:-0}"
 KMER_K=51
 # meryl database of single-copy canonical k-mers in the human index; built once if
-# missing (needs ~KMER_MEMORY GB RAM and some disk), then shared between projects
-KMER_DB="${KMER_DB:-/home/ec2-user/Genomes/HumanT2Tv2_bowtie2/chm13v2.0/chm13v2.0.k51.single.meryl}"
+# missing (needs ~KMER_MEMORY GB RAM and some disk), then shared between projects.
+# KMER_DB: set per genome at the top (Genome and reference)
 KMER_MEMORY="${KMER_MEMORY:-64}"
 CHM13_FASTA="${CHM13_FASTA:-}"            # FASTA of HS_INDEX; empty = extract with bowtie2-inspect
 
 # ---- Region annotations -------------------------------------------------------
 # BED files need chrom, start, end in columns 1-3 (chromosome names as in HS_INDEX).
-HOR_BED="${HOR_BED:-/home/ec2-user/data/BedFiles_T2T/T2T_HOR.bed}"          # active HOR arrays
-CDR_BED="${CDR_BED:-/home/ec2-user/data/BedFiles_T2T/T2T_CDR_Modified.bed}" # CDRs: used with --CHM13 1 or --CDR 1
-                                          # (defined from CHM13 methylation; elsewhere in other cells)
+# The paths are set per genome at the top (Genome and reference):
+#   HOR_BED     active HOR arrays
+#   CDR_BED     CDRs: used with --CHM13 1 or --CDR 1 (defined from CHM13 methylation;
+#               elsewhere in other cells)
+#   CENSAT_BED  CenSat: every other satellite class (inactive HOR, HSat1-5, bSat, ...) and
+#               the HOR family names; downloaded from CENSAT_URL if missing. Not used with
+#               --genome rpe1: active HOR only, with the HOR family from column 4 of HOR_BED
 # 1 = include the CDR in regions, plots and DESeq2 even for non-CHM13 cells (--CDR 0|1 overrides)
 CDR="${CDR:-0}"
-# CenSat gives every other satellite class (inactive HOR, HSat1-5, bSat, ...) and the HOR
-# family names; it is downloaded to CENSAT_BED if missing.
-CENSAT_BED="${CENSAT_BED:-/home/ec2-user/data/BedFiles_T2T/chm13v2.0_censat_v2.1.bed}"
-CENSAT_URL="https://s3-us-west-2.amazonaws.com/human-pangenomics/T2T/CHM13/assemblies/annotation/chm13v2.0_censat_v2.1.bed"
 
 # ---- Trimming (cutadapt) ----------------------------------------------------
 ADAPTER_R1="AGATCGGAAGAGC"                # TruSeq; Nextera/Tn5: CTGTCTCTTATACACATCT
