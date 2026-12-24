@@ -900,50 +900,75 @@ spike-in reads) and <code>spike_factor</code> (ChIPs only)</p></li>
 </div>
 <div id="bigwigs-bigwigset" class="section level3">
 <h3>bigWigs (<code>bigwig/&lt;set&gt;/</code>)</h3>
+<p>All tracks are in bins of <code>BIN_SIZE</code> (1 kb).</p>
 <table>
 <colgroup>
-<col width="33%" />
-<col width="33%" />
-<col width="33%" />
+<col width="20%" />
+<col width="20%" />
+<col width="20%" />
+<col width="20%" />
+<col width="20%" />
 </colgroup>
 <thead>
 <tr class="header">
 <th>file</th>
 <th>samples</th>
 <th>scaling</th>
+<th>what 0 means</th>
+<th>use it for</th>
 </tr>
 </thead>
 <tbody>
 <tr class="odd">
 <td><code>&lt;name&gt;.CPM.bw</code></td>
-<td>all</td>
+<td>all (ChIPs, inputs, IgG)</td>
 <td>counts per million</td>
-</tr>
-<tr class="even">
-<td><code>&lt;name&gt;.log2ratio.readCount.bw</code></td>
-<td>ChIPs</td>
-<td>log2(ChIP/input), equal total reads. For a broad mark 0 = genome
-average, so background is negative</td>
-</tr>
-<tr class="odd">
-<td><code>&lt;name&gt;.log2ratio.centered.bw</code></td>
-<td>ChIPs</td>
-<td>log2(ChIP/input), with the ChIP scaled so its own background equals
-the input: <strong>0 = background</strong>. Used by the heatmaps and
-boxplots</td>
+<td>no reads</td>
+<td>raw signal, checking inputs. Hides global changes</td>
 </tr>
 <tr class="even">
 <td><code>&lt;name&gt;.spikein.bw</code></td>
 <td>ChIPs, if spike-in</td>
-<td>× <code>spike_factor</code></td>
+<td>coverage × <code>spike_factor</code>, the factor DESeq2 uses in
+<code>diff/&lt;set&gt;/spikein/</code></td>
+<td>no reads</td>
+<td><strong>KO vs control in a genome browser</strong>, with the same
+y-axis range for all samples</td>
+</tr>
+<tr class="odd">
+<td><code>&lt;name&gt;.log2ratio.readCount.bw</code></td>
+<td>ChIPs with an input</td>
+<td>log2(ChIP/input), equal total reads</td>
+<td>genome average, so for a broad mark the background is negative</td>
+<td>quick enrichment check. Hides global changes</td>
+</tr>
+<tr class="even">
+<td><code>&lt;name&gt;.log2ratio.centered.bw</code></td>
+<td>ChIPs with an input</td>
+<td>log2(ChIP/input), with the ChIP scaled so its own background equals
+the input. Used by the heatmaps and boxplots</td>
+<td><strong>background</strong> (1 = 2× background)</td>
+<td><strong>enrichment within one sample</strong>. Hides global
+changes</td>
 </tr>
 <tr class="odd">
 <td><code>&lt;name&gt;.log2ratio.spikein.bw</code></td>
-<td>ChIPs, if spike-in</td>
-<td>log2(ChIP × <code>spike_factor</code> / input CPM)</td>
+<td>ChIPs with an input, if spike-in</td>
+<td>log2(ChIP × <code>spike_factor</code> / input CPM). Used by the
+boxplots</td>
+<td>no special meaning</td>
+<td>comparing samples only, see the caution below</td>
 </tr>
 </tbody>
 </table>
+<p><strong>Caution, <code>log2ratio.spikein</code>:</strong> the ChIP is
+on the scale of raw coverage and the input on the much smaller CPM
+scale, and 1 is added to both before the log. In most bins that 1
+outweighs the input, so the track behaves mostly like log2 of
+<code>spikein.bw</code>, except where the input is very high
+(e.g. collapsed repeats). For KO vs control, use <code>spikein.bw</code>
+and <code>diff/&lt;set&gt;/spikein/</code>. DESeq2 and the other tracks
+are not affected.</p>
 <p>How the centered track is made (per ChIP). Both available methods use
 the same published principle: scale the ChIP to the input using only
 background regions, so that log2(ChIP/input) = 0 in background.</p>
@@ -1033,9 +1058,9 @@ settings change.</p>
 <li><strong>Signal within a sample</strong> (is the HOR above
 background?): use <code>centered</code>.</li>
 <li><strong>KO vs control:</strong> <code>centered</code> removes global
-differences, just like readCount does. Use the spike-in track and the
-spike-in DESeq2 results (<code>--spikeIN s2</code>) for that
-comparison.</li>
+differences, just like readCount does. Use <code>spikein.bw</code> and
+the spike-in DESeq2 results (<code>diff/&lt;set&gt;/spikein/</code>) for
+that comparison.</li>
 </ul>
 </div>
 <div id="figures-figuresset" class="section level3">
@@ -1796,6 +1821,9 @@ regions are the active HOR arrays only; its <code>HOR_BED</code> is made
 with <code>scripts/make_rpe1_hor_bed.sh</code>. One output folder holds
 one genome. See <a href="#rpe1-genome---genome-rpe1">RPE1 genome</a>.
 CHM13 runs are unchanged.</li>
+<li>README: the bigWig table now says what 0 means in each track and
+what to use it for, with a caution about <code>log2ratio.spikein</code>.
+No change to the tracks.</li>
 </ul>
 </div>
 <div id="v1.2" class="section level3">

@@ -267,13 +267,21 @@ The table has one row per sample with these columns:
 
 ### bigWigs (`bigwig/<set>/`)
 
-| file | samples | scaling |
-|---|---|---|
-| `<name>.CPM.bw` | all | counts per million |
-| `<name>.log2ratio.readCount.bw` | ChIPs | log2(ChIP/input), equal total reads. For a broad mark 0 = genome average, so background is negative |
-| `<name>.log2ratio.centered.bw` | ChIPs | log2(ChIP/input), with the ChIP scaled so its own background equals the input: **0 = background**. Used by the heatmaps and boxplots |
-| `<name>.spikein.bw` | ChIPs, if spike-in | × `spike_factor` |
-| `<name>.log2ratio.spikein.bw` | ChIPs, if spike-in | log2(ChIP × `spike_factor` / input CPM) |
+All tracks are in bins of `BIN_SIZE` (1 kb).
+
+| file | samples | scaling | what 0 means | use it for |
+|---|---|---|---|---|
+| `<name>.CPM.bw` | all (ChIPs, inputs, IgG) | counts per million | no reads | raw signal, checking inputs. Hides global changes |
+| `<name>.spikein.bw` | ChIPs, if spike-in | coverage × `spike_factor`, the factor DESeq2 uses in `diff/<set>/spikein/` | no reads | **KO vs control in a genome browser**, with the same y-axis range for all samples |
+| `<name>.log2ratio.readCount.bw` | ChIPs with an input | log2(ChIP/input), equal total reads | genome average, so for a broad mark the background is negative | quick enrichment check. Hides global changes |
+| `<name>.log2ratio.centered.bw` | ChIPs with an input | log2(ChIP/input), with the ChIP scaled so its own background equals the input. Used by the heatmaps and boxplots | **background** (1 = 2× background) | **enrichment within one sample**. Hides global changes |
+| `<name>.log2ratio.spikein.bw` | ChIPs with an input, if spike-in | log2(ChIP × `spike_factor` / input CPM). Used by the boxplots | no special meaning | comparing samples only, see the caution below |
+
+**Caution, `log2ratio.spikein`:** the ChIP is on the scale of raw coverage and the input on the
+much smaller CPM scale, and 1 is added to both before the log. In most bins that 1 outweighs the
+input, so the track behaves mostly like log2 of `spikein.bw`, except where the input is very high
+(e.g. collapsed repeats). For KO vs control, use `spikein.bw` and `diff/<set>/spikein/`. DESeq2 and
+the other tracks are not affected.
 
 How the centered track is made (per ChIP). Both available methods use the same
 published principle: scale the ChIP to the input using only background regions,
@@ -352,8 +360,8 @@ Which track to use:
 
 - **Signal within a sample** (is the HOR above background?): use `centered`.
 - **KO vs control:** `centered` removes global differences, just like
-  readCount does. Use the spike-in track and the spike-in DESeq2 results
-  (`--spikeIN s2`) for that comparison.
+  readCount does. Use `spikein.bw` and the spike-in DESeq2 results
+  (`diff/<set>/spikein/`) for that comparison.
 
 ### Figures (`figures/<set>/`)
 
@@ -800,6 +808,8 @@ mix. Folders from before this option count as `chm13`.
   RPE1 has no CenSat, so its regions are the active HOR arrays only; its `HOR_BED` is made with
   `scripts/make_rpe1_hor_bed.sh`. One output folder holds one genome. See
   [RPE1 genome](#rpe1-genome---genome-rpe1). CHM13 runs are unchanged.
+- README: the bigWig table now says what 0 means in each track and what to use it for, with a
+  caution about `log2ratio.spikein`. No change to the tracks.
 
 ### v1.2
 
